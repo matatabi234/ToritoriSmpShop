@@ -107,7 +107,7 @@ public class ItemSelectGui {
         } else {
             title = Component.text("アイテム選択 [" + (page + 1) + "/" + totalPages + "]", NamedTextColor.GOLD);
         }
-        Inventory inv = Bukkit.createInventory(null, 54, title);
+        Inventory inv = GuiHolder.create(54, title);
 
         // アイテムを配置
         int startIndex = page * ITEMS_PER_PAGE;

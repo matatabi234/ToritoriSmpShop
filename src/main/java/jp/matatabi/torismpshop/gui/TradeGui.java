@@ -10,6 +10,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.*;
@@ -42,19 +43,18 @@ public class TradeGui {
 
     // 🌅 表示中の ShopData を記憶（クリック時に使う）
     private static final Map<UUID, String> viewingShopId = new HashMap<>();
+    // 🛡️ 画面を開いた時点の内容の署名（開いたあとに編集されたら実行を止める）
+    private static final Map<UUID, String> viewingSignature = new HashMap<>();
 
     /**
      * 取引GUI を開く
      */
     public static void open(Player player, ShopData shop) {
-        // 表示中のショップIDを記憶
-        viewingShopId.put(player.getUniqueId(), shop.getId());
-
         String title = TITLE_PREFIX + shop.getOwnerName();
-        Inventory gui = Bukkit.createInventory(null, 54, Component.text(title));
+        Inventory gui = GuiHolder.create(54, Component.text(title));
 
         // ===== 💰 支払うアイテム表示 =====
-        placeItems(gui, shop.getPayItems(), PAY_START, PAY_END);
+        placeItems(gui, shop.getPayItems(), PAY_START, PAY_END, true);
 
         // ===== 🔄 装飾ライン（交換マーク） =====
         for (int i = DECO_START; i <= DECO_END; i++) {
@@ -67,7 +67,7 @@ public class TradeGui {
         }
 
         // ===== 🎁 受け取るアイテム表示 =====
-        placeItems(gui, shop.getReceiveItems(), RECEIVE_START, RECEIVE_END);
+        placeItems(gui, shop.getReceiveItems(), RECEIVE_START, RECEIVE_END, false);
 
         // ===== ⬅ 戻る =====
         gui.setItem(SLOT_BACK, createBackButton());
@@ -79,12 +79,23 @@ public class TradeGui {
         gui.setItem(SLOT_CANCEL, createCancelButton());
 
         player.openInventory(gui);
+
+        // 🛡️ openInventory のあとに記憶する（前のGUIの close で消されないように）
+        viewingShopId.put(player.getUniqueId(), shop.getId());
+        viewingSignature.put(player.getUniqueId(), shop.signature());
     }
 
-    private static void placeItems(Inventory gui, List<TradeItem> items, int startSlot, int endSlot) {
+    private static void placeItems(Inventory gui, List<TradeItem> items, int startSlot, int endSlot, boolean pay) {
         int slot = startSlot;
         for (TradeItem shopItem : items) {
             if (slot > endSlot) break;
+
+            // 💰 お金エントリ
+            if (shopItem.isMoney()) {
+                gui.setItem(slot, MoneyGui.icon(shopItem.getMoney(), pay));
+                slot++;
+                continue;
+            }
 
             // 💡 1. 保存された ItemStack をクローンして取得（これでエンチャントやNBTが全て引き継がれる！）
             ItemStack display = shopItem.getItemStack().clone();
@@ -211,32 +222,63 @@ public class TradeGui {
      */
     public static void clearViewingShopId(Player player) {
         viewingShopId.remove(player.getUniqueId());
+        viewingSignature.remove(player.getUniqueId());
     }
 
+    /** 画面を開いた時点の内容署名 */
+    public static String getViewingSignature(Player player) {
+        return viewingSignature.get(player.getUniqueId());
+    }
+
+    /**
+     * 🌅 支払い判定：プレイヤーのアイテムが、設定された条件を「満たすか」
+     *
+     * 判定するもの:
+     *   ① 同じ種類のアイテム
+     *   ② 設定されたエンチャントを「同じレベル以上」で持っている（エンチャント本の保存エンチャントも対象）
+     *   ③ 不壊が設定されていれば、不壊であること
+     *   ④ カスタムモデルデータが設定されていれば、同じ値であること
+     *
+     * 判定しないもの（わざと）:
+     *   名前・Lore・耐久値など。
+     *   → サーバー側で値段表示などのLoreが付くアイテムでも、条件を満たせば交換できるようにするため。
+     */
     public static boolean isSatisfiedBy(ItemStack playerItem, ItemStack requiredItem) {
-        // 1. 基本チェック：アイテム種類
+        if (playerItem == null || requiredItem == null) return false;
         if (playerItem.getType() != requiredItem.getType()) return false;
 
-        ItemMeta pMeta = playerItem.getItemMeta();
         ItemMeta rMeta = requiredItem.getItemMeta();
-
-        // 2. エンチャントの包含判定（ここが重要！）
-        Map<Enchantment, Integer> requiredEnchants = rMeta.getEnchants();
-        Map<Enchantment, Integer> playerEnchants = pMeta.getEnchants();
-
-        for (Map.Entry<Enchantment, Integer> entry : requiredEnchants.entrySet()) {
-            Enchantment ench = entry.getKey();
-            int requiredLevel = entry.getValue();
-
-            // プレイヤー側が指定レベル以上のエンチャントを持っているかチェック
-            if (playerEnchants.getOrDefault(ench, 0) < requiredLevel) {
-                return false; // 条件を満たさない
-            }
+        if (rMeta == null) return true;               // 条件がメタ無し＝種類だけ合えばOK
+        ItemMeta pMeta = playerItem.getItemMeta();
+        if (pMeta == null) {
+            // プレイヤー側にメタが無い＝条件のメタ要素を何も持っていない
+            return rMeta.getEnchants().isEmpty() && !rMeta.isUnbreakable() && !rMeta.hasCustomModelData()
+                    && !hasStoredEnchants(rMeta);
         }
 
-        // 3. 不壊(Unbreakable)属性のチェック
+        // ② 通常のエンチャント（以上）
+        for (Map.Entry<Enchantment, Integer> e : rMeta.getEnchants().entrySet()) {
+            if (pMeta.getEnchantLevel(e.getKey()) < e.getValue()) return false;
+        }
+        // ② エンチャント本の保存エンチャント（以上）
+        if (rMeta instanceof EnchantmentStorageMeta rStore) {
+            for (Map.Entry<Enchantment, Integer> e : rStore.getStoredEnchants().entrySet()) {
+                if (!(pMeta instanceof EnchantmentStorageMeta pStore)) return false;
+                if (pStore.getStoredEnchantLevel(e.getKey()) < e.getValue()) return false;
+            }
+        }
+        // ③ 不壊
         if (rMeta.isUnbreakable() && !pMeta.isUnbreakable()) return false;
 
+        // ④ カスタムモデルデータ
+        if (rMeta.hasCustomModelData()) {
+            if (!pMeta.hasCustomModelData()) return false;
+            if (pMeta.getCustomModelData() != rMeta.getCustomModelData()) return false;
+        }
         return true;
+    }
+
+    private static boolean hasStoredEnchants(ItemMeta meta) {
+        return meta instanceof EnchantmentStorageMeta store && store.hasStoredEnchants();
     }
 }

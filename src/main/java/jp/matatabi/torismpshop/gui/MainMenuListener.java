@@ -9,6 +9,7 @@ public class MainMenuListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         if (!MainMenuGui.TITLE.equals(event.getView().title())) {
             return;
         }

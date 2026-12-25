@@ -32,11 +32,12 @@ public class ItemAddGui {
      * GUI を開く
      */
     public static void open(Player player) {
+        NewItemSession.setCustomMode(player, false);
         // 🌅 編集モードかどうかでタイトル切り替え
         boolean isEditing = NewItemSession.getEditingIndex(player) >= 0;
         String title = isEditing ? TITLE_EDIT : TITLE_ADD;
 
-        Inventory gui = Bukkit.createInventory(null, 27, Component.text(title));
+        Inventory gui = GuiHolder.create(27, Component.text(title));
 
         // ===== 🎁 アイテム設定 =====
         gui.setItem(SLOT_ITEM, createItemButton(player));

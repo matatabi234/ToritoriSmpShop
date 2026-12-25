@@ -67,7 +67,7 @@ public class BindGui {
 
         // ===== インベントリ作成 =====
         String title = "§d🔗 Bind対象を選ぼう §7[" + (page + 1) + "/" + totalPages + "]";
-        Inventory inv = Bukkit.createInventory(null, 54, Component.text(title));
+        Inventory inv = GuiHolder.create(54, Component.text(title));
 
         // ===== 区切りガラス（0-8 と 36-44） =====
         ItemStack glass = createGlass();

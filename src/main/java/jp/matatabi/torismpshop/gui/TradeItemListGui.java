@@ -55,7 +55,7 @@ public class TradeItemListGui {
                 ? TITLE_PAY
                 : TITLE_RECEIVE;
         String title = isDeleteMode ? "§c🗑️ 削除モード中" : baseTitle;
-        Inventory gui = Bukkit.createInventory(null, 54, Component.text(title));
+        Inventory gui = GuiHolder.create(54, Component.text(title));
 
         // ===== アイテムリスト取得 =====
         List<TradeItem> items = (target == NewItemSession.EditTarget.PAY)
@@ -159,6 +159,14 @@ public class TradeItemListGui {
     private static ItemStack createDisplayItem(TradeItem tradeItem, int index, Player player) {
         boolean isDeleteMode = NewItemSession.isDeleteMode(player);
 
+        // 💰 お金エントリ
+        if (tradeItem.isMoney()) {
+            boolean pay = NewItemSession.getEditTarget(player) == NewItemSession.EditTarget.PAY;
+            return MoneyGui.icon(tradeItem.getMoney(), pay, "",
+                    isDeleteMode ? "§c▶ クリックで削除" : "§e▶ クリックで編集",
+                    "", "§8index: " + index);
+        }
+
         // 1. 保存されたItemStackをクローンして使用する
         ItemStack item = tradeItem.getItemStack().clone();
         item.setAmount(tradeItem.getAmount()); // 個数を再設定
@@ -205,11 +213,11 @@ public class TradeItemListGui {
     private static ItemStack createAddButton() {
         ItemStack item = new ItemStack(Material.LIME_CONCRETE);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text("§a§l➕ アイテム追加")
+        meta.displayName(Component.text("§a§l➕ 追加（アイテム / お金）")
                 .decoration(TextDecoration.ITALIC, false));
 
         List<Component> lore = new ArrayList<>();
-        lore.add(Component.text("§7新しいアイテムを追加するよ").decoration(TextDecoration.ITALIC, false));
+        lore.add(Component.text("§7アイテムかお金を追加するよ").decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("").decoration(TextDecoration.ITALIC, false));
         lore.add(Component.text("§e▶ クリックで追加").decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);

@@ -5,6 +5,7 @@ import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.inventory.ItemStack;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,12 @@ public class TradeItem implements ConfigurationSerializable {
     // ===== 基本フィールド =====
     private Material material;
     private int amount;
+
+    // ===== 種別（アイテム / お金）=====
+    public enum Type { ITEM, MONEY }
+
+    private Type type = Type.ITEM;
+    private BigDecimal money = BigDecimal.ZERO;   // type==MONEY のときの金額
 
     // ===== エンチャント判定 =====
     private boolean checkEnchant = false;
@@ -201,13 +208,28 @@ public class TradeItem implements ConfigurationSerializable {
 
     // YAML読み込み用コンストラクタ
     public TradeItem(Map<String, Object> map) {
+        Object t = map.get("type");
+        if (t != null && "MONEY".equalsIgnoreCase(t.toString())) {
+            this.type = Type.MONEY;
+            this.money = new BigDecimal(String.valueOf(map.get("money")));
+            this.itemStack = new ItemStack(Material.GOLD_INGOT);
+            this.amount = 0;
+            return;
+        }
+        // 旧データ（typeなし）は ITEM として読む
         this.itemStack = (ItemStack) map.get("itemStack");
-        this.amount = (int) map.get("amount");
+        Object a = map.get("amount");
+        this.amount = (a instanceof Number n) ? n.intValue() : 1;
     }
 
     @Override
     public Map<String, Object> serialize() {
         Map<String, Object> map = new HashMap<>();
+        if (type == Type.MONEY) {
+            map.put("type", "MONEY");
+            map.put("money", money.toPlainString());
+            return map;
+        }
         map.put("itemStack", itemStack); // ItemStackをそのまま保存
         map.put("amount", amount);
         return map;
@@ -218,8 +240,35 @@ public class TradeItem implements ConfigurationSerializable {
         return itemStack;
     }
 
+    /** アイテム個数。お金エントリは 0（合計個数の計算に混ざらないように） */
     public int getAmount() {
-        return amount;
+        return type == Type.MONEY ? 0 : amount;
+    }
+
+    // ===== お金関連 =====
+    public static TradeItem money(BigDecimal amount) {
+        TradeItem t = new TradeItem(new ItemStack(Material.GOLD_INGOT), 0);
+        t.type = Type.MONEY;
+        t.money = amount;
+        return t;
+    }
+
+    public Type getType() {
+        return type;
+    }
+
+    public boolean isMoney() {
+        return type == Type.MONEY;
+    }
+
+    public BigDecimal getMoney() {
+        return money;
+    }
+
+    /** 内容が変わったか判定するための署名（取引画面を開いたあとの編集検知用） */
+    public String signature() {
+        if (type == Type.MONEY) return "M:" + money.toPlainString();
+        return "I:" + amount + ":" + itemStack.hashCode();
     }
 
     public Map<String, Object> toLegacyMap() {
