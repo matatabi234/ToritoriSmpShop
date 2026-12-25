@@ -35,6 +35,8 @@ permissions:
       torismpshop.torishop.admin.unbind: true
       torismpshop.torishop.admin.gui: true
       torismpshop.torishop.admin.reload: true
+      torismpshop.torishop.admin.manageall: true
+      torismpshop.torishop.admin.open: true
       torismpshop.torishop.admin.settings.*: true
   torismpshop.torishop.admin.settings.*:
     description: 設定変更コマンドの全権限
@@ -61,6 +63,12 @@ permissions:
   torismpshop.torishop.admin.settings.setself:
     description: 自己取引設定の変更（settings / offline settings setself）
     default: op
-torismpshop.torishop.admin.settings.setshowall:
-  description: 全表示設定の変更（settings / offline settings setshowall）
-  default: op
+  torismpshop.torishop.admin.settings.setshowall:
+    description: 全表示設定の変更（settings / offline settings setshowall）
+    default: op
+  torismpshop.torishop.admin.manageall:
+    description: 他人が作った取引も編集・削除できる（無い人は自分の取引だけ）
+    default: op
+  torismpshop.torishop.admin.open:
+    description: /topen（NPCから取引画面を開く）の実行。一般プレイヤーには渡さず、NPCプラグインにコンソール実行させる
+    default: op

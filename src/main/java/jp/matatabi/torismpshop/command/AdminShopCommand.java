@@ -351,6 +351,7 @@ public class AdminShopCommand {
         source.getSender().sendMessage(Component.text("/torishop bind            - 紐づけ画面を開く", NamedTextColor.GRAY));
         source.getSender().sendMessage(Component.text("/torishop bind name <名前> - ショップの名前を変更", NamedTextColor.GRAY));
         source.getSender().sendMessage(Component.text("/torishop unbind          - 紐づけ画面を開く", NamedTextColor.GRAY));
+        source.getSender().sendMessage(Component.text("/topen <取引ID> <名前>  - 取引画面を開く（NPC用・要権限）", NamedTextColor.GRAY));
         source.getSender().sendMessage(Component.text("/torishop settings        - プレイヤー設定", NamedTextColor.GRAY));
         source.getSender().sendMessage(Component.text("/torishop offline settings- オフラインプレイヤー設定", NamedTextColor.GRAY));
 

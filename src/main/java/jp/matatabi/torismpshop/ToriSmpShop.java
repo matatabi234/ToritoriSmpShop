@@ -11,12 +11,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class ToriSmpShop extends JavaPlugin {
 
     private static ToriSmpShop instance;
-    private TradeManager tradeManager;
 
     @Override
     public void onEnable() {
         instance = this;
-        this.tradeManager = new TradeManager();
         ConfigurationSerialization.registerClass(TradeItem.class);
         ConfigurationSerialization.registerClass(PlayerConfig.class);
 
@@ -83,10 +81,4 @@ public final class ToriSmpShop extends JavaPlugin {
         return instance;
     }
 
-    /**
-     * TradeManager を取得
-     */
-    public TradeManager getTradeManager() {
-        return tradeManager;
-    }
 }

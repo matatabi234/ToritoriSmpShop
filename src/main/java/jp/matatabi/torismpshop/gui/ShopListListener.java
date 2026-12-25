@@ -97,6 +97,17 @@ public class ShopListListener implements Listener {
                     // 編集画面（NewItemGui を再利用）
                     NewItemGui.open(player);
                 }
+                // 📋 Shift+左クリック：NPC用コマンドをコピーできるメッセージを出す
+                else if (event.getClick() == ClickType.SHIFT_LEFT) {
+                    String cmd = "topen " + shopId + " <p>";
+                    player.closeInventory();
+                    player.sendMessage(net.kyori.adventure.text.Component.text("§b📋 NPCに設定するコマンド（クリックでコピー）:")
+                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(cmd)));
+                    player.sendMessage(net.kyori.adventure.text.Component.text("§f/" + cmd)
+                            .clickEvent(net.kyori.adventure.text.event.ClickEvent.copyToClipboard(cmd)));
+                    player.sendMessage("§7※ <p> はCitizensのプレイヤー名の書き方だよ。他のNPCプラグインは、そのプラグインの書き方に変えてね");
+                    player.sendMessage("§7※ NPC側の設定は「コンソールとして実行」にしてね（プレイヤー実行だと権限が必要になるよ）");
+                }
                 // 🗑 右クリック：削除
                 else if (event.getClick() == ClickType.RIGHT) {
                     ShopStorage.delete(shopId);

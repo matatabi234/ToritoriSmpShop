@@ -112,7 +112,7 @@ public class ShopListGui {
                                 ? Component.text("  左クリック: 編集", NamedTextColor.GRAY)
                                 : Component.text("  クリック: 詳細表示", NamedTextColor.GRAY),
                         isEdit
-                                ? Component.text("  右クリック: 削除", NamedTextColor.GRAY)
+                                ? Component.text("  右クリック: 削除 / Shift+左: NPC用コマンド", NamedTextColor.GRAY)
                                 : Component.text("", NamedTextColor.GRAY)
                 )
         ));
