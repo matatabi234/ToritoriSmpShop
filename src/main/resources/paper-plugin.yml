@@ -6,3 +6,61 @@ api-version: '1.21.8'
 bootstrapper: jp.matatabi.torismpshop.ToriSmpShopBootstrap
 # ロダークラスの指定（外部ライブラリを動的に読み込む場合）
 loader: jp.matatabi.torismpshop.ToriSmpShopLoader
+
+# 💰 お金の取引で Vault を使う（無くても起動はする）
+dependencies:
+  server:
+    Vault:
+      load: BEFORE
+      required: false
+      join-classpath: true
+
+permissions:
+  torismpshop.*:
+    description: ToriSmpShop の全権限
+    default: false
+    children:
+      torismpshop.torishop.*: true
+  torismpshop.torishop.*:
+    description: /torishop 系およびショートカットの全権限
+    default: false
+    children:
+      torismpshop.torishop: true
+      torismpshop.torishop.admin.*: true
+  torismpshop.torishop.admin.*:
+    description: 管理者向け操作・設定の全権限
+    default: op
+    children:
+      torismpshop.torishop.admin.bind: true
+      torismpshop.torishop.admin.unbind: true
+      torismpshop.torishop.admin.gui: true
+      torismpshop.torishop.admin.reload: true
+      torismpshop.torishop.admin.settings.*: true
+  torismpshop.torishop.admin.settings.*:
+    description: 設定変更コマンドの全権限
+    default: op
+    children:
+      torismpshop.torishop.admin.settings.setself: true
+      torismpshop.torishop.admin.settings.setshowall: true
+
+  torismpshop.torishop:
+    description: /torishop コマンドの基本利用・ヘルプ表示
+    default: true
+  torismpshop.torishop.admin.bind:
+    description: 看板の紐づけ・表示名変更（/torishop bind, /tbind）
+    default: op
+  torismpshop.torishop.admin.unbind:
+    description: 看板の紐づけ解除（/torishop unbind, /tunbind）
+    default: op
+  torismpshop.torishop.admin.gui:
+    description: 管理画面を開く（/torishop gui, /tgui）
+    default: op
+  torismpshop.torishop.admin.reload:
+    description: 設定のリロード（/torishop reload, /treload）
+    default: op
+  torismpshop.torishop.admin.settings.setself:
+    description: 自己取引設定の変更（settings / offline settings setself）
+    default: op
+torismpshop.torishop.admin.settings.setshowall:
+  description: 全表示設定の変更（settings / offline settings setshowall）
+  default: op

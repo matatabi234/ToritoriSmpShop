@@ -72,6 +72,11 @@ public class PlayerSettingsManager {
             e.printStackTrace();
         }
     }
+    /** 全表示設定を変更（オフラインプレイヤー用。保存は呼び出し側で行う） */
+    public static void setShowAllTrades(UUID uuid, boolean value) {
+        get(uuid).setShowAllTrades(value);
+    }
+
     public static void reload() {
         // 1. メモリ上の現在の設定をすべてクリアする
         settings.clear();

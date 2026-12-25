@@ -14,6 +14,7 @@ public class ShopListListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
         // タイトルで判定（🏪 or ✏️ どっちも取引一覧GUI）
@@ -83,6 +84,11 @@ public class ShopListListener implements Listener {
 
             // 編集モード判定
             if (ShopListGui.isEditMode(player)) {
+                // 🛡️ 自分の取引、または manageall 権限が無ければ編集・削除できない
+                if (!shop.canManage(player)) {
+                    player.sendMessage("§c他の人の取引は編集・削除できないよ🙈");
+                    return;
+                }
                 // 🔧 左クリック：編集
                 if (event.getClick() == ClickType.LEFT) {
                     // ShopData をセッションにロード
@@ -112,6 +118,7 @@ public class ShopListListener implements Listener {
      */
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         if (!(event.getPlayer() instanceof Player player)) return;
 
         String title = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer

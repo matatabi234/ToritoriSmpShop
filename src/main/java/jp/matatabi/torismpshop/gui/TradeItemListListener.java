@@ -1,5 +1,6 @@
 package jp.matatabi.torismpshop.gui;
 
+import jp.matatabi.torismpshop.data.MoneyUtil;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
@@ -14,6 +15,7 @@ public class TradeItemListListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         // ===== タイトルチェック =====
         Component title = event.getView().title();
         if (title == null) return;
@@ -61,7 +63,9 @@ public class TradeItemListListener implements Listener {
             }
             NewItemSession.clearTempMaterial(player);
             NewItemSession.clearTempAmount(player);
-            ItemAddGui.open(player);
+            NewItemSession.clearTempMoney(player);
+            NewItemSession.clearEditingIndex(player);   // 前回の編集状態が残って「追加」が「更新」にならないように
+            TypeSelectGui.open(player);                 // アイテム / お金 を選ぶ
             return;
         }
 
@@ -108,10 +112,18 @@ public class TradeItemListListener implements Listener {
                         ? PlainTextComponentSerializer.plainText().serialize(tradeItem.getItemStack().getItemMeta().displayName())
                         : tradeItem.getItemStack().getType().name();
 
-                player.sendMessage("§c🗑️ " + displayName + " x " + tradeItem.getAmount() + " を削除したよ！");
+                player.sendMessage(tradeItem.isMoney()
+                        ? "§c🗑️ お金 " + MoneyUtil.format(tradeItem.getMoney()) + " を削除したよ！"
+                        : "§c🗑️ " + displayName + " x " + tradeItem.getAmount() + " を削除したよ！");
                 TradeItemListGui.open(player, target);
             } else {
                 // ===== ✏️ 編集 =====
+                if (tradeItem.isMoney()) {
+                    NewItemSession.startEditingMoney(player, index, tradeItem.getMoney());
+                    player.sendMessage("§b✏️ お金 " + MoneyUtil.format(tradeItem.getMoney()) + " を編集するよ〜🌅");
+                    MoneyGui.open(player);
+                    return;
+                }
                 // 💡 startEditing に Material ではなく ItemStack を渡すように変更
                 NewItemSession.startEditing(player, index, tradeItem.getItemStack(), tradeItem.getAmount());
 

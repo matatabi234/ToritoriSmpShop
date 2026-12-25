@@ -25,6 +25,8 @@ public final class ToriSmpShop extends JavaPlugin {
         ShopStorage.initialize(this);
         PlayerSettingsManager.init(this);
         ShopStorage.loadAll();
+        // 🛡️ 最初に登録：GUIでのクリック/ドラッグを全部止める + 退出時の掃除
+        getServer().getPluginManager().registerEvents(new GuiGuardListener(), this);
         getServer().getPluginManager().registerEvents(new MainMenuListener(), this);
         getServer().getPluginManager().registerEvents(new ItemSelectListener(), this);
         getServer().getPluginManager().registerEvents(new NewItemListener(), this);
@@ -36,6 +38,8 @@ public final class ToriSmpShop extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new SignBindListener(), this);
         getServer().getPluginManager().registerEvents(new BindGuiListener(), this);
         getServer().getPluginManager().registerEvents(new CustomItemSelectGuiListener(), this);
+        getServer().getPluginManager().registerEvents(new TypeSelectListener(), this);
+        getServer().getPluginManager().registerEvents(new MoneyListener(), this);
 
         getLogger().info("ToriSmpShop が起動したよ！");
 
@@ -67,6 +71,8 @@ public final class ToriSmpShop extends JavaPlugin {
             getLogger().warning("コマンドの登録解除中にエラーが発生したよ（リロード時）");
             e.printStackTrace();
         }
+        // 溜まっている shops.yml の書き込みを終わらせる
+        ShopStorage.shutdown();
         getLogger().info("ToriSmpShop を停止したよ〜");
     }
 

@@ -14,6 +14,7 @@ public class ItemSelectListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         // タイトルで判定（「アイテム選択」で始まるやつ）
         Component title = event.getView().title();
         if (title == null) return;
@@ -124,6 +125,7 @@ public class ItemSelectListener implements Listener {
      */
     @EventHandler
     public void onClose(InventoryCloseEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         Component title = event.getView().title();
         if (title == null) return;
         String titleStr = PlainTextComponentSerializer.plainText().serialize(title);

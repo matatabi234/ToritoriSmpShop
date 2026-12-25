@@ -21,7 +21,7 @@ public class MainMenuGui {
      */
     public static void open(Player player) {
         // 27スロット（3行）のインベントリを作成
-        Inventory inv = Bukkit.createInventory(null, 27, TITLE);
+        Inventory inv = GuiHolder.create(27, TITLE);
 
         // 11番スロット：新規作成ボタン
         inv.setItem(11, createButton(

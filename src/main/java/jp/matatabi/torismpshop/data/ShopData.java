@@ -1,6 +1,7 @@
 package jp.matatabi.torismpshop.data;
 
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.entity.Player;
 
 import java.util.*;
 
@@ -49,6 +50,23 @@ public class ShopData {
 
     public List<TradeItem> getReceiveItems() {
         return receiveItems;
+    }
+
+    /** 全員の取引を管理できる権限 */
+    public static final String PERM_MANAGE_ALL = "torismpshop.torishop.admin.manageall";
+
+    /** 自分の取引 or manageall 権限があれば編集・削除できる */
+    public boolean canManage(Player player) {
+        return ownerUuid.equals(player.getUniqueId()) || player.hasPermission(PERM_MANAGE_ALL);
+    }
+
+    /** 内容の署名（取引画面を開いたあとに編集されたか検知する） */
+    public String signature() {
+        StringBuilder sb = new StringBuilder("P[");
+        for (TradeItem t : payItems) sb.append(t.signature()).append(';');
+        sb.append("]R[");
+        for (TradeItem t : receiveItems) sb.append(t.signature()).append(';');
+        return sb.append(']').toString();
     }
 
     /**

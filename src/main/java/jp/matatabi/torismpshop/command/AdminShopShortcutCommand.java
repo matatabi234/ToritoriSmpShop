@@ -84,10 +84,7 @@ public class AdminShopShortcutCommand {
     }
 
     // 💡 /tgui 用のコマンド組み立て
-
-
-    // 💡 /tsettings 用のコマンド組み立て
-    public static LiteralCommandNode<CommandSourceStac    public static LiteralCommandNode<CommandSourceStack> buildTgui() {
+    public static LiteralCommandNode<CommandSourceStack> buildTgui() {
         return Commands.literal("tgui")
                 .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.gui"))
                 .executes(ctx -> {
@@ -101,7 +98,10 @@ public class AdminShopShortcutCommand {
                     return Command.SINGLE_SUCCESS;
                 })
                 .build();
-    }k> buildTsettings() {
+    }
+
+    // 💡 /tsettings 用のコマンド組み立て
+    public static LiteralCommandNode<CommandSourceStack> buildTsettings() {
         return Commands.literal("tsettings")
                 .then(Commands.literal("setself")
                         .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.settings.setself"))
@@ -206,7 +206,7 @@ public class AdminShopShortcutCommand {
                                                     String targetName = StringArgumentType.getString(ctx, "mcid");
                                                     boolean value = BoolArgumentType.getBool(ctx, "value");
                                                     OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
-                                                    PlayerSettingsManager.setAllowSelfTrade(target.getName(), value);
+                                                    PlayerSettingsManager.setShowAllTrades(target.getUniqueId(), value);
                                                     try {
                                                         PlayerSettingsManager.save();
                                                         ctx.getSource().getSender().sendMessage(

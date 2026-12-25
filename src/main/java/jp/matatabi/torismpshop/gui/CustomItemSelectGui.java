@@ -26,8 +26,9 @@ public class CustomItemSelectGui {
      * GUI を開く
      */
     public static void open(Player player) {
+        NewItemSession.setCustomMode(player, true);
 
-        Inventory gui = Bukkit.createInventory(null, 27, Component.text(TITLE));
+        Inventory gui = GuiHolder.create(27, Component.text(TITLE));
 
         // ===== 🎁 アイテム設定 =====
         gui.setItem(SLOT_ITEM, createItemButton(player));
@@ -63,7 +64,7 @@ public class CustomItemSelectGui {
     /**
      * 🎁 アイテム設定ボタン
      */
-    private static ItemStack createItemButton(Player player) {
+    static ItemStack createItemButton(Player player) {
         ItemStack tempItem = NewItemSession.getTempItem(player);
 
         // 1. アイテムが未選択ならバリアを表示、選択済みならtempItemのクローンを作成
@@ -73,6 +74,9 @@ public class CustomItemSelectGui {
             ItemMeta meta = item.getItemMeta();
             meta.displayName(Component.text("§c§l🎁 アイテム: 未設定")
                     .decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(
+                    Component.text("§7下のインベントリの登録したいアイテムを").decoration(TextDecoration.ITALIC, false),
+                    Component.text("§7クリックしてね（実物は減らないよ）").decoration(TextDecoration.ITALIC, false)));
             item.setItemMeta(meta);
         } else {
             // 💡 ここでクローンすることで、エンチャント・カスタム名・Loreを全て引き継ぐ！

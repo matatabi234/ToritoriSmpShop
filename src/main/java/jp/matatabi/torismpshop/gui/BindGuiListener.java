@@ -17,6 +17,7 @@ public class BindGuiListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
         // タイトルで判定

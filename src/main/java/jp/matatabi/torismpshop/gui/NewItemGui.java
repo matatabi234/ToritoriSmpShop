@@ -27,7 +27,7 @@ public class NewItemGui {
      */
     public static void open(Player player) {
         Component title = Component.text("新規作成", NamedTextColor.GOLD);
-        Inventory inv = Bukkit.createInventory(null, 27, title);
+        Inventory inv = GuiHolder.create(27, title);
 
         // ===== セッションからリスト取得 =====
         int payCount = NewItemSession.getPayItems(player).size();
@@ -43,7 +43,7 @@ public class NewItemGui {
                     Material.GOLD_INGOT,
                     Component.text("💰 支払い設定済み", NamedTextColor.GREEN),
                     Component.text("種類: " + payCount + " 個", NamedTextColor.GRAY),
-                    Component.text("合計: " + payTotal + " 個", NamedTextColor.GRAY),
+                    Component.text("合計: " + payTotal + " 個" + moneyText(NewItemSession.getPayItems(player)), NamedTextColor.GRAY),
                     Component.text("クリックで編集", NamedTextColor.YELLOW)
             ));
         } else {
@@ -63,7 +63,7 @@ public class NewItemGui {
                     Material.EMERALD,
                     Component.text("🎁 受取設定済み", NamedTextColor.GREEN),
                     Component.text("種類: " + receiveCount + " 個", NamedTextColor.GRAY),
-                    Component.text("合計: " + receiveTotal + " 個", NamedTextColor.GRAY),
+                    Component.text("合計: " + receiveTotal + " 個" + moneyText(NewItemSession.getReceiveItems(player)), NamedTextColor.GRAY),
                     Component.text("クリックで編集", NamedTextColor.YELLOW)
             ));
         } else {
@@ -96,6 +96,13 @@ public class NewItemGui {
         }
 
         player.openInventory(inv);
+    }
+
+    /** お金エントリがあれば「 / 💰 1,000」を返す */
+    private static String moneyText(java.util.List<jp.matatabi.torismpshop.data.TradeItem> items) {
+        java.math.BigDecimal sum = java.math.BigDecimal.ZERO;
+        for (var t : items) if (t.isMoney()) sum = sum.add(t.getMoney());
+        return sum.signum() > 0 ? " / 💰 " + jp.matatabi.torismpshop.data.MoneyUtil.format(sum) : "";
     }
 
     /**

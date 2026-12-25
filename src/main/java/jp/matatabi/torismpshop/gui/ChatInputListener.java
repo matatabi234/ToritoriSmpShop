@@ -1,6 +1,7 @@
 package jp.matatabi.torismpshop.gui;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import jp.matatabi.torismpshop.data.MoneyUtil;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -8,19 +9,19 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
+import java.math.BigDecimal;
 
 /**
- * チャット入力を傍受するリスナー
- * 個数入力モード中のプレイヤーの発言をキャッチする
+ * チャット入力を傍受するリスナー（検索 / 個数 / 金額）
+ *
+ * 🛡️ チャットは非同期スレッドで届くので、ここでは「入力待ちか判定してキャンセル」だけ行い、
+ *    実際の処理（セッション操作・GUI操作）は必ずメインスレッドで行う。
+ *    モードは処理の最初に解除するので、二重に届いても2回目は何も起きない。
  */
 public class ChatInputListener implements Listener {
 
-    // メインクラスの参照（GUIを開き直すのに必要）
     private final org.bukkit.plugin.Plugin plugin;
-    private static final Map<UUID, Long> lastProcessedTime = new HashMap<>();
+
     public ChatInputListener(org.bukkit.plugin.Plugin plugin) {
         this.plugin = plugin;
     }
@@ -28,147 +29,78 @@ public class ChatInputListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
+        if (!NewItemSession.isAnyChatInput(player)) return;
 
-        // 🌅 ===== 検索入力モード =====
-        if (NewItemSession.isWaitingSearchInput(player)) {
-            // 2. 二重発火ガード (500ms以内は無視)
-            long currentTime = System.currentTimeMillis();
-            Long lastTime = lastProcessedTime.get(player.getUniqueId());
-            if (lastTime != null && (currentTime - lastTime) < 500) {
-                event.setCancelled(true); // 2回目は即座に消す
-                return;
-            }
-
-            // 3. 処理開始時間を記録
-            lastProcessedTime.put(player.getUniqueId(), currentTime);
-
-            // 4. フラグを即座に折る (LunaChat にこれ以上の処理をさせない)
-            NewItemSession.stopAmountInput(player);
-
-            event.setCancelled(true);
-
-            // 6. メッセージ取得と処理
-            String message = PlainTextComponentSerializer.plainText().serialize(event.message());
-
-            // モード解除
-            NewItemSession.stopWaitingSearchInput(player);
-
-            // ===== キャンセル =====
-            if (message.equalsIgnoreCase("cancel")) {
-                player.sendMessage("§c❌ 検索キャンセルしたよ");
-                Bukkit.getScheduler().runTask(plugin, () -> ItemSelectGui.open(player, 0));
-                return;
-            }
-
-            // ===== 空文字チェック =====
-            if (message.trim().isEmpty()) {
-                player.sendMessage("§c❌ 検索ワードを入力してね！");
-                Bukkit.getScheduler().runTask(plugin, () -> ItemSelectGui.open(player, 0));
-                return;
-            }
-
-            // ===== 検索ワード保存 =====
-            NewItemSession.setSearchQuery(player, message.trim());
-            player.sendMessage("§a🔍 「" + message.trim() + "」で検索するよ〜🌅");
-
-            // アイテム選択GUIを開き直す（0ページ目から）
-            Bukkit.getScheduler().runTask(plugin, () -> ItemSelectGui.open(player, 0));
-            return;
-        }
-
-        // 入力待ちモードじゃなければ無視
-        if (!NewItemSession.isAmountInput(player)) return;
-
-        // チャットをキャンセル（他の人に見せない＆LunaChatの以降の処理を止める）
         event.setCancelled(true);
-
-        // メッセージを文字列化（最速タイミングなので綺麗な生データが取れます）
         String message = PlainTextComponentSerializer.plainText().serialize(event.message());
-
-        // モード解除
-        NewItemSession.stopAmountInput(player);
-
-        // ===== キャンセル =====
-        if (message.equalsIgnoreCase("cancel")) {
-            player.sendMessage("§c❌ キャンセルしたよ");
-            // ItemAddGui を開き直す（メインスレッドで！）
-            Bukkit.getScheduler().runTask(plugin, () -> ItemAddGui.open(player));
-            return;
-        }
-
-        // ===== 数字チェック =====
-        int amount;
-        try {
-            // 1. 前後の空白を削除
-            String cleanedMessage = message.trim();
-
-            // 2. 全角数字を半角数字に変換（全角で入力しちゃった人への優しさ）
-            cleanedMessage = extractFirstNumber(cleanedMessage);
-
-            // 3. 数字以外の見えない文字やゴミを完全に排除 (正規表現)
-            cleanedMessage = cleanedMessage.replaceAll("[^0-9]", "");
-
-            // 変換後の文字列が空っぽになってしまったらエラーにする
-            if (cleanedMessage.isEmpty()) {
-                throw new NumberFormatException();
-            }
-
-            amount = Integer.parseInt(cleanedMessage);
-        } catch (NumberFormatException e) {
-            // 💡 デバッグ用: コンソールに実際にどんな文字列が届いていたか出力する（原因特定に便利）
-            Bukkit.getLogger().warning("[ToriSmpShop] 数字変換に失敗した文字列: [" + message + "]");
-
-            player.sendMessage("§c❌ 数字を入力してね！（例: 64）");
-            Bukkit.getScheduler().runTask(plugin, () -> ItemAddGui.open(player));
-            return;
-        }
-
-        // ===== 範囲チェック =====
-        if (amount < 1) {
-            player.sendMessage("§c❌ 1個以上にしてね！");
-            Bukkit.getScheduler().runTask(plugin, () -> ItemAddGui.open(player));
-            return;
-        }
-        if (amount > 3456) {  // 54スロット × 64個 = インベントリ最大
-            player.sendMessage("§c❌ 3456個までにしてね！（インベントリ超えちゃう）");
-            Bukkit.getScheduler().runTask(plugin, () -> ItemAddGui.open(player));
-            return;
-        }
-
-        // ===== 一時保存（tempAmount へ）=====
-        NewItemSession.setTempAmount(player, amount);
-        player.sendMessage("§a✅ 個数を " + amount + " 個に設定したよ！");
-
-        // ItemAddGui を開き直す（メインスレッドで！）
-        Bukkit.getScheduler().runTask(plugin, () -> ItemAddGui.open(player));
+        Bukkit.getScheduler().runTask(plugin, () -> handle(player, message));
     }
-    // 数字以外の文字が来たらその時点でループを強制終了するメソッド
-    private String extractFirstNumber(String s) {
-        StringBuilder sb = new StringBuilder();
 
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
+    // ===== ここから先はメインスレッド =====
+    private void handle(Player player, String rawMessage) {
+        if (!player.isOnline()) return;
+        String message = rawMessage.trim();
+        boolean cancel = message.equalsIgnoreCase("cancel");
 
-            // 全角数字を半角に変換
-            if (c >= '０' && c <= '９') {
-                sb.append((char) (c - '０' + '0'));
+        // 🔍 検索
+        if (NewItemSession.isWaitingSearchInput(player)) {
+            NewItemSession.stopWaitingSearchInput(player);
+            if (cancel) {
+                player.sendMessage("§c❌ 検索キャンセルしたよ");
+            } else if (message.isEmpty()) {
+                player.sendMessage("§c❌ 検索ワードを入力してね！");
+            } else {
+                NewItemSession.setSearchQuery(player, message);
+                player.sendMessage("§a🔍 「" + message + "」で検索するよ〜🌅");
             }
-            // 半角数字ならそのまま追加
-            else if (c >= '0' && c <= '9') {
-                sb.append(c);
-            }
-            // 🔥 【重要】数字以外の文字（カッコ、全角記号など）が来たら即座に終了！
-            else {
-                // 文字列の先頭から見ていて、既に数字が1つでも取れているなら、
-                // それ以外の文字が来た時点で解析を打ち切る
-                if (sb.length() > 0) {
-                    break;
-                }
-                // まだ数字が1つも取れていない間（例えば先頭の空白など）は無視して次へ
-                continue;
-            }
+            ItemSelectGui.open(player, 0);
+            return;
         }
 
-        return sb.toString();
+        // 💰 お金
+        if (NewItemSession.isMoneyInput(player)) {
+            NewItemSession.stopMoneyInput(player);
+            if (cancel) {
+                player.sendMessage("§c❌ キャンセルしたよ");
+            } else {
+                try {
+                    BigDecimal amount = MoneyUtil.parse(message);
+                    NewItemSession.setTempMoney(player, amount);
+                    player.sendMessage("§a✅ 金額を " + MoneyUtil.format(amount) + " に設定したよ！");
+                } catch (MoneyUtil.MoneyParseException e) {
+                    player.sendMessage("§c❌ " + e.getMessage());
+                }
+            }
+            MoneyGui.open(player);
+            return;
+        }
+
+        // 🔢 個数
+        if (NewItemSession.isAmountInput(player)) {
+            NewItemSession.stopAmountInput(player);
+            if (cancel) {
+                player.sendMessage("§c❌ キャンセルしたよ");
+            } else {
+                try {
+                    BigDecimal value = MoneyUtil.parse(message);   // 1k などの略記も使える
+                    if (value.stripTrailingZeros().scale() > 0) {
+                        player.sendMessage("§c❌ 個数は整数で入力してね！（例: 64）");
+                    } else {
+                        int amount = value.intValueExact();
+                        if (amount < 1) {
+                            player.sendMessage("§c❌ 1個以上にしてね！");
+                        } else if (amount > TradeItemListGui.MAX_TOTAL_AMOUNT) {
+                            player.sendMessage("§c❌ " + TradeItemListGui.MAX_TOTAL_AMOUNT + "個までにしてね！（インベントリ超えちゃう）");
+                        } else {
+                            NewItemSession.setTempAmount(player, amount);
+                            player.sendMessage("§a✅ 個数を " + amount + " 個に設定したよ！");
+                        }
+                    }
+                } catch (MoneyUtil.MoneyParseException | ArithmeticException e) {
+                    player.sendMessage("§c❌ 数字を入力してね！（例: 64）");
+                }
+            }
+            NewItemSession.reopenAddGui(player);
+        }
     }
 }

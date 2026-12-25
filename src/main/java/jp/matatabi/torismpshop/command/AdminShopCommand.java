@@ -323,7 +323,7 @@ public class AdminShopCommand {
                                                             OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
 
                                                             // PlayerSettingsManager にメソッドを作成済みと仮定
-                                                            PlayerSettingsManager.setAllowSelfTrade(target.getName(), value);
+                                                            PlayerSettingsManager.setShowAllTrades(target.getUniqueId(), value);
 
                                                             try {
                                                                 PlayerSettingsManager.save();

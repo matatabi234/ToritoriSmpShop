@@ -18,6 +18,7 @@ public class NewItemListener implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {
+        if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
         // タイトルチェック
         Component title = event.getView().title();
         if (title == null) return;
@@ -64,6 +65,13 @@ public class NewItemListener implements Listener {
                 ShopData oldShop = ShopStorage.getById(editingId);
                 if (oldShop == null) {
                     player.sendMessage("§c❌ 元の商品が見つからないよ💦");
+                    NewItemSession.clear(player);
+                    player.closeInventory();
+                    return;
+                }
+                // 🛡️ 自分の取引、または manageall 権限が無ければ保存できない（詳細表示だけ）
+                if (!oldShop.canManage(player)) {
+                    player.sendMessage("§c❌ 他の人の取引は変更できないよ🙈（閲覧のみ）");
                     NewItemSession.clear(player);
                     player.closeInventory();
                     return;

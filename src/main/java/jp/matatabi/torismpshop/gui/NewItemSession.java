@@ -6,7 +6,9 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 新規取引作成時のセッション管理
@@ -22,7 +24,7 @@ public class NewItemSession {
 
     // ===== モード管理 =====
     private static final Set<UUID> selectingMode = new HashSet<>();      // アイテム選択中
-    private static final Set<UUID> amountInputMode = new HashSet<>();    // 個数入力中
+    private static final Set<UUID> amountInputMode = ConcurrentHashMap.newKeySet();   // チャット(非同期)からも読む    // 個数入力中
 
     // 🌅 今どっちを編集中か？（支払い or 受取）
     private static final Map<UUID, EditTarget> editTarget = new HashMap<>();
@@ -32,6 +34,46 @@ public class NewItemSession {
 
     // 🌅 追加中の個数（一時保存用）
     private static final Map<UUID, Integer> tempAmount = new HashMap<>();
+
+    // 💰 お金入力（チャット待ち）/ 追加中の金額 / カスタム画面モード
+    private static final Set<UUID> moneyInputMode = ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, BigDecimal> tempMoney = new HashMap<>();
+    private static final Set<UUID> customMode = new HashSet<>();
+
+    public static void startMoneyInput(Player p) { moneyInputMode.add(p.getUniqueId()); }
+    public static void stopMoneyInput(Player p) { moneyInputMode.remove(p.getUniqueId()); }
+    public static boolean isMoneyInput(Player p) { return moneyInputMode.contains(p.getUniqueId()); }
+    /** チャット(非同期)側から UUID で判定する用 */
+    public static boolean isAnyChatInput(Player p) {
+        UUID u = p.getUniqueId();
+        return amountInputMode.contains(u) || moneyInputMode.contains(u) || waitingSearchInput.contains(u);
+    }
+
+    public static void setTempMoney(Player p, BigDecimal v) { tempMoney.put(p.getUniqueId(), v); }
+    public static BigDecimal getTempMoney(Player p) { return tempMoney.getOrDefault(p.getUniqueId(), BigDecimal.ZERO); }
+    public static void clearTempMoney(Player p) { tempMoney.remove(p.getUniqueId()); }
+
+    public static void setCustomMode(Player p, boolean on) {
+        if (on) customMode.add(p.getUniqueId()); else customMode.remove(p.getUniqueId());
+    }
+    public static boolean isCustomMode(Player p) { return customMode.contains(p.getUniqueId()); }
+
+    /** チャット入力後などに「今使っていた方の追加画面」を開き直す */
+    public static void reopenAddGui(Player p) {
+        if (isCustomMode(p)) CustomItemSelectGui.open(p); else ItemAddGui.open(p);
+    }
+
+    /** index が範囲内なら置き換え、そうでなければ末尾に追加（お金エントリ用） */
+    public static void putEntry(Player player, EditTarget target, int index, TradeItem entry) {
+        List<TradeItem> list = (target == EditTarget.PAY) ? getPayItems(player) : getReceiveItems(player);
+        if (index >= 0 && index < list.size()) list.set(index, entry); else list.add(entry);
+    }
+
+    /** お金エントリの編集開始 */
+    public static void startEditingMoney(Player player, int index, BigDecimal amount) {
+        editingIndex.put(player.getUniqueId(), index);
+        setTempMoney(player, amount);
+    }
 
     // 🗑️ 削除モード中のプレイヤー
     private static final Set<UUID> deleteMode = new HashSet<>();
@@ -194,7 +236,7 @@ public class NewItemSession {
     // 🔍 検索キーワード保存
     private static final Map<UUID, String> searchQuery = new HashMap<>();
     // 🔍 検索入力待ちフラグ
-    private static final Set<UUID> waitingSearchInput = new HashSet<>();
+    private static final Set<UUID> waitingSearchInput = ConcurrentHashMap.newKeySet();
 
     public static void setSearchQuery(Player player, String query) {
         searchQuery.put(player.getUniqueId(), query.toLowerCase());
@@ -280,7 +322,10 @@ public class NewItemSession {
         amountInputMode.remove(uuid);
         editTarget.remove(uuid);
         tempItem.remove(player.getUniqueId());
-        tempAmount.remove(uuid);  // ← 追加！
+        tempAmount.remove(uuid);
+        moneyInputMode.remove(uuid);
+        tempMoney.remove(uuid);
+        customMode.remove(uuid);
         editingIndex.remove(player.getUniqueId());
         deleteMode.remove(player.getUniqueId());
         searchQuery.remove(player.getUniqueId());
