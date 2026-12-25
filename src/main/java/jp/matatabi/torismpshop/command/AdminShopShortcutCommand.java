@@ -32,7 +32,7 @@ public class AdminShopShortcutCommand {
                 new ShortcutData(buildTsettings(), "プレイヤー設定を直接変更するよ", List.of("tset")),
                 new ShortcutData(buildToffline(), "オフラインプレイヤー設定を直接変更するよ", List.of("toff")),
                 new ShortcutData(buildTreload(), "ショップ設定をリロードするよ", List.of("trl")),
-                new ShortcutData(buildTopen(), "取引画面を直接開くよ（NPC用）", List.of())
+                new ShortcutData(buildTopen(), "取引画面を指定プレイヤーに開くよ（NPC用・要権限）", List.of())
         );
     }
 
@@ -226,30 +226,19 @@ public class AdminShopShortcutCommand {
                 .build();
     }
 
-    // 💡 /topen <取引ID> [プレイヤー] ：取引画面を直接開く（NPCのクリック時コマンド用）
-    //   - /topen <ID>            : 実行した本人に開く（権限不要。看板を右クリックするのと同じ扱い）
-    //   - /topen <ID> <プレイヤー>: 指定プレイヤーに開く（コンソール or torismpshop.torishop.admin.open）
+    // 💡 /topen <取引ID> <プレイヤー> ：取引画面を直接開く（NPCのクリック時コマンド用）
+    //   🛡️ 場所を限定するため、プレイヤーが自分で打てる形（/topen <ID> だけ）は用意しない。
+    //      コマンド全体に torismpshop.torishop.admin.open を要求する（デフォルトはOPのみ）。
+    //      NPCプラグインに「コンソールとして実行」させれば、一般プレイヤーに権限を渡さずに使える。
     public static LiteralCommandNode<CommandSourceStack> buildTopen() {
         return Commands.literal("topen")
+                .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.open"))
                 .then(Commands.argument("id", StringArgumentType.word())
                         .suggests((ctx, builder) -> {
-                            // 補完には管理者だけ取引IDを出す（一般プレイヤーに一覧を見せない）
-                            if (ctx.getSource().getSender().hasPermission("torismpshop.torishop.admin.open")) {
-                                ShopStorage.getAll().forEach(s -> builder.suggest(s.getId()));
-                            }
+                            ShopStorage.getAll().forEach(s -> builder.suggest(s.getId()));
                             return builder.buildFuture();
                         })
-                        .executes(ctx -> {
-                            if (!(ctx.getSource().getSender() instanceof Player player)) {
-                                ctx.getSource().getSender().sendMessage(Component.text(
-                                        "コンソールからは /topen <取引ID> <プレイヤー名> の形で使ってね", NamedTextColor.RED));
-                                return Command.SINGLE_SUCCESS;
-                            }
-                            openFor(player, StringArgumentType.getString(ctx, "id"));
-                            return Command.SINGLE_SUCCESS;
-                        })
                         .then(Commands.argument("player", StringArgumentType.word())
-                                .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.open"))
                                 .suggests((ctx, builder) -> {
                                     Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
                                     return builder.buildFuture();

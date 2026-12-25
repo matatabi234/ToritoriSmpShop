@@ -70,5 +70,5 @@ permissions:
     description: 他人が作った取引も編集・削除できる（無い人は自分の取引だけ）
     default: op
   torismpshop.torishop.admin.open:
-    description: /topen で他のプレイヤーに取引画面を開く（NPC連携のコンソール実行用）・取引IDの補完表示
+    description: /topen（NPCから取引画面を開く）の実行。一般プレイヤーには渡さず、NPCプラグインにコンソール実行させる
     default: op
