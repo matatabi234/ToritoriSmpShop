@@ -84,7 +84,10 @@ public class AdminShopShortcutCommand {
     }
 
     // 💡 /tgui 用のコマンド組み立て
-    public static LiteralCommandNode<CommandSourceStack> buildTgui() {
+
+
+    // 💡 /tsettings 用のコマンド組み立て
+    public static LiteralCommandNode<CommandSourceStac    public static LiteralCommandNode<CommandSourceStack> buildTgui() {
         return Commands.literal("tgui")
                 .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.gui"))
                 .executes(ctx -> {
@@ -98,16 +101,13 @@ public class AdminShopShortcutCommand {
                     return Command.SINGLE_SUCCESS;
                 })
                 .build();
-    }
-
-    // 💡 /tsettings 用のコマンド組み立て
-    public static LiteralCommandNode<CommandSourceStack> buildTsettings() {
+    }k> buildTsettings() {
         return Commands.literal("tsettings")
                 .then(Commands.literal("setself")
                         .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.settings.setself"))
                         .then(Commands.argument("mcid", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
+                                    Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
                                     return builder.buildFuture();
                                 })
                                 .then(Commands.argument("value", BoolArgumentType.bool())
@@ -139,7 +139,7 @@ public class AdminShopShortcutCommand {
                         .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.settings.setshowall"))
                         .then(Commands.argument("mcid", StringArgumentType.word())
                                 .suggests((ctx, builder) -> {
-                                    org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
+                                    Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
                                     return builder.buildFuture();
                                 })
                                 .then(Commands.argument("value", BoolArgumentType.bool())

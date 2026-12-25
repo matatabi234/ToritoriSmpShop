@@ -17,7 +17,7 @@ public class ItemSelectListener implements Listener {
         // タイトルで判定（「アイテム選択」で始まるやつ）
         Component title = event.getView().title();
         if (title == null) return;
-        String titleStr = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(title);
+        String titleStr = PlainTextComponentSerializer.plainText().serialize(title);
         if (!titleStr.startsWith("アイテム選択")) return;
 
         // アイテム移動禁止

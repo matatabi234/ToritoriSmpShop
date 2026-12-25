@@ -210,7 +210,7 @@ public class AdminShopCommand {
                                 .then(Commands.argument("mcid", StringArgumentType.word())
                                         .suggests((ctx, builder) -> {
                                             // オンラインプレイヤーの名前をTAB補完に出す安全な処理
-                                            org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
+                                            Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
                                             return builder.buildFuture();
                                         })
                                         .then(Commands.argument("value", BoolArgumentType.bool())
@@ -249,7 +249,7 @@ public class AdminShopCommand {
                                 // 💡 修正ポイント1: ここも同様に補完付きの文字列引数にする
                                 .then(Commands.argument("mcid", StringArgumentType.word())
                                         .suggests((ctx, builder) -> {
-                                            org.bukkit.Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
+                                            Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
                                             return builder.buildFuture();
                                         })
                                         .then(Commands.argument("value", BoolArgumentType.bool())
