@@ -31,7 +31,8 @@ public class AdminShopShortcutCommand {
                 new ShortcutData(buildTunbind(mainNode), "ショップの紐付けを解除するよ", List.of()),
                 new ShortcutData(buildTsettings(), "プレイヤー設定を直接変更するよ", List.of("tset")),
                 new ShortcutData(buildToffline(), "オフラインプレイヤー設定を直接変更するよ", List.of("toff")),
-                new ShortcutData(buildTreload(), "ショップ設定をリロードするよ", List.of("trl"))
+                new ShortcutData(buildTreload(), "ショップ設定をリロードするよ", List.of("trl")),
+                new ShortcutData(buildTopen(), "取引画面を直接開くよ（NPC用）", List.of())
         );
     }
 
@@ -223,6 +224,58 @@ public class AdminShopShortcutCommand {
                         )
                 )
                 .build();
+    }
+
+    // 💡 /topen <取引ID> [プレイヤー] ：取引画面を直接開く（NPCのクリック時コマンド用）
+    //   - /topen <ID>            : 実行した本人に開く（権限不要。看板を右クリックするのと同じ扱い）
+    //   - /topen <ID> <プレイヤー>: 指定プレイヤーに開く（コンソール or torismpshop.torishop.admin.open）
+    public static LiteralCommandNode<CommandSourceStack> buildTopen() {
+        return Commands.literal("topen")
+                .then(Commands.argument("id", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                            // 補完には管理者だけ取引IDを出す（一般プレイヤーに一覧を見せない）
+                            if (ctx.getSource().getSender().hasPermission("torismpshop.torishop.admin.open")) {
+                                ShopStorage.getAll().forEach(s -> builder.suggest(s.getId()));
+                            }
+                            return builder.buildFuture();
+                        })
+                        .executes(ctx -> {
+                            if (!(ctx.getSource().getSender() instanceof Player player)) {
+                                ctx.getSource().getSender().sendMessage(Component.text(
+                                        "コンソールからは /topen <取引ID> <プレイヤー名> の形で使ってね", NamedTextColor.RED));
+                                return Command.SINGLE_SUCCESS;
+                            }
+                            openFor(player, StringArgumentType.getString(ctx, "id"));
+                            return Command.SINGLE_SUCCESS;
+                        })
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .requires(source -> source.getSender().hasPermission("torismpshop.torishop.admin.open"))
+                                .suggests((ctx, builder) -> {
+                                    Bukkit.getOnlinePlayers().forEach(p -> builder.suggest(p.getName()));
+                                    return builder.buildFuture();
+                                })
+                                .executes(ctx -> {
+                                    Player target = Bukkit.getPlayerExact(StringArgumentType.getString(ctx, "player"));
+                                    if (target == null) {
+                                        ctx.getSource().getSender().sendMessage(Component.text(
+                                                "そのプレイヤーはオンラインじゃないよ！", NamedTextColor.RED));
+                                        return Command.SINGLE_SUCCESS;
+                                    }
+                                    openFor(target, StringArgumentType.getString(ctx, "id"));
+                                    return Command.SINGLE_SUCCESS;
+                                })
+                        )
+                )
+                .build();
+    }
+
+    private static void openFor(Player target, String idOrPrefix) {
+        ShopData shop = ShopStorage.findByIdOrPrefix(idOrPrefix);
+        if (shop == null) {
+            target.sendMessage(Component.text("§cこの取引は見つからないよ💦"));
+            return;
+        }
+        jp.matatabi.torismpshop.gui.TradeGui.open(target, shop);
     }
 
     // 💡 /treload 用のコマンド組み立て

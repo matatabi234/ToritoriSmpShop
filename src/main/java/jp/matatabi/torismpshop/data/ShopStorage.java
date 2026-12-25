@@ -158,6 +158,26 @@ public class ShopStorage {
         return shops.size();
     }
 
+    /**
+     * ID または ID の先頭部分（8文字以上）で検索する。
+     * 前方一致は1件に絞れたときだけ返す（NPCのコマンドに短いIDを書けるように）。
+     */
+    public static ShopData findByIdOrPrefix(String idOrPrefix) {
+        if (idOrPrefix == null) return null;
+        ShopData exact = getById(idOrPrefix);
+        if (exact != null) return exact;
+        if (idOrPrefix.length() < 8) return null;
+        String lower = idOrPrefix.toLowerCase();
+        ShopData found = null;
+        for (ShopData shop : shops) {
+            if (shop.getId().toLowerCase().startsWith(lower)) {
+                if (found != null) return null;   // 複数ヒット → あいまいなので無効
+                found = shop;
+            }
+        }
+        return found;
+    }
+
     public static ShopData getById(String id) {
         for (ShopData shop : shops) {
             if (shop.getId().equals(id)) return shop;
