@@ -29,7 +29,7 @@ public class ChatInputListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(AsyncChatEvent event) {
         Player player = event.getPlayer();
-        if (!NewItemSession.isAnyChatInput(player)) return;
+        if (!NewItemSession.isAnyChatInput(player) && !ShopListGui.isWaitingSearch(player)) return;
 
         event.setCancelled(true);
         String message = PlainTextComponentSerializer.plainText().serialize(event.message());
@@ -41,6 +41,18 @@ public class ChatInputListener implements Listener {
         if (!player.isOnline()) return;
         String message = rawMessage.trim();
         boolean cancel = message.equalsIgnoreCase("cancel");
+
+        // 🔍 取引一覧の検索
+        if (ShopListGui.isWaitingSearch(player)) {
+            ShopListGui.stopSearch(player);
+            if (cancel) player.sendMessage("§c❌ 検索キャンセルしたよ");
+            else {
+                ShopListGui.setSearch(player, message);
+                player.sendMessage("§a🔍 「" + message + "」で絞り込むよ");
+            }
+            ShopListGui.openPage(player, 0);
+            return;
+        }
 
         // 🔍 検索
         if (NewItemSession.isWaitingSearchInput(player)) {

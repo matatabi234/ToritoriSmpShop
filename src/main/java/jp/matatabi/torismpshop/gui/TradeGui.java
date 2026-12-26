@@ -50,6 +50,11 @@ public class TradeGui {
      * 取引GUI を開く
      */
     public static void open(Player player, ShopData shop) {
+        // ⏸ 停止中の取引は、管理できる人以外は開けない
+        if (!shop.isEnabled() && !shop.canManage(player)) {
+            player.sendMessage("§cこの取引は今は停止中だよ💦");
+            return;
+        }
         String title = TITLE_PREFIX + shop.getOwnerName();
         Inventory gui = GuiHolder.create(54, Component.text(title));
 

@@ -89,6 +89,8 @@ public class ShopStorage {
             plugin.getLogger().warning("削除対象が見つからない: " + id);
             return;
         }
+        BindStore.removeShop(id);
+        UsageTracker.reset(id);
         writeAsync("商品を削除 (id=" + id + ")");
     }
 

@@ -83,7 +83,7 @@ public class NewItemListener implements Listener {
                         oldShop.getCreatedAt(),            // 作成日はそのまま
                         NewItemSession.getPayItems(player),
                         NewItemSession.getReceiveItems(player)
-                );
+                ).copySettingsFrom(oldShop);   // 停止・回数制限などの設定を引き継ぐ
             } else {
                 // ➕ ===== 新規モード：新しい ShopData を作成 =====
                 String shopId = UUID.randomUUID().toString();

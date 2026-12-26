@@ -5,6 +5,8 @@ import jp.matatabi.torismpshop.data.PlayerSettingsManager;
 import jp.matatabi.torismpshop.data.ShopData;
 import jp.matatabi.torismpshop.data.ShopStorage;
 import jp.matatabi.torismpshop.data.TradeItem;
+import jp.matatabi.torismpshop.data.TradeLogger;
+import jp.matatabi.torismpshop.data.UsageTracker;
 import jp.matatabi.torismpshop.economy.VaultBridge;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
@@ -88,6 +90,18 @@ public class TradeListener implements Listener {
             player.sendMessage("§cこの取引はもう存在しないよ💦");
             TradeGui.clearViewingShopId(player);
             player.closeInventory();
+            return;
+        }
+
+        // ⏸ 停止中 / 回数制限 / クールダウン
+        if (!shop.isEnabled()) {
+            player.sendMessage("§cこの取引は今は停止中だよ💦");
+            player.closeInventory();
+            return;
+        }
+        String blocked = UsageTracker.check(shop, player.getUniqueId());
+        if (blocked != null) {
+            player.sendMessage("§c" + blocked);
             return;
         }
 
@@ -178,6 +192,10 @@ public class TradeListener implements Listener {
 
         // ===== ⑤ アイテムを一括反映 =====
         inv.setStorageContents(result);
+
+        // ===== 記録（ログ・利用回数）=====
+        TradeLogger.log(player, shop);
+        UsageTracker.record(shop.getId(), player.getUniqueId());
 
         // ===== 成功メッセージ =====
         player.sendMessage("§a§l✅ 取引成立！");

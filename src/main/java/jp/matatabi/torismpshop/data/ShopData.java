@@ -17,6 +17,42 @@ public class ShopData {
     private final List<TradeItem> payItems;
     private final List<TradeItem> receiveItems;
 
+    // ===== 追加設定（編集しても引き継ぐ）=====
+    private boolean enabled = true;        // false = 一時停止中
+    private int limitPerPlayer = 0;        // 1人あたりの回数上限（0 = 無制限）
+    private int cooldownSec = 0;           // 同じ人の再利用までの秒数（0 = なし）
+
+    public boolean isEnabled() { return enabled; }
+    public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public int getLimitPerPlayer() { return limitPerPlayer; }
+    public void setLimitPerPlayer(int v) { this.limitPerPlayer = Math.max(0, v); }
+    public int getCooldownSec() { return cooldownSec; }
+    public void setCooldownSec(int v) { this.cooldownSec = Math.max(0, v); }
+
+    /** 編集で作り直すときに、追加設定を引き継ぐ */
+    public ShopData copySettingsFrom(ShopData old) {
+        this.enabled = old.enabled;
+        this.limitPerPlayer = old.limitPerPlayer;
+        this.cooldownSec = old.cooldownSec;
+        return this;
+    }
+
+    private void putSettings(Map<String, Object> m) {
+        m.put("enabled", enabled);
+        m.put("limit_per_player", limitPerPlayer);
+        m.put("cooldown_sec", cooldownSec);
+    }
+
+    private static ShopData withSettings(ShopData d, Map<String, Object> m) {
+        Object e = m.get("enabled");
+        if (e instanceof Boolean b) d.enabled = b;
+        Object l = m.get("limit_per_player");
+        if (l instanceof Number n) d.setLimitPerPlayer(n.intValue());
+        Object c = m.get("cooldown_sec");
+        if (c instanceof Number n) d.setCooldownSec(n.intValue());
+        return d;
+    }
+
     public ShopData(String id, String ownerName, UUID ownerUuid, long createdAt,
                     List<TradeItem> payItems, List<TradeItem> receiveItems) {
         this.id = id;
@@ -82,6 +118,7 @@ public class ShopData {
         // 💡 既存のリストを Map に変換するループをシンプルにする
         map.put("pay", payItems);       // ConfigurationSerializable が自動でリストをMap化する
         map.put("receive", receiveItems);
+        putSettings(map);
 
         return map;
     }
@@ -100,7 +137,11 @@ public class ShopData {
         List<TradeItem> payItems = (List<TradeItem>) section.getList("pay", new ArrayList<>());
         List<TradeItem> receiveItems = (List<TradeItem>) section.getList("receive", new ArrayList<>());
 
-        return new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems);
+        Map<String, Object> extra = new HashMap<>();
+        for (String k : new String[]{"enabled", "limit_per_player", "cooldown_sec"}) {
+            if (section.contains(k)) extra.put(k, section.get(k));
+        }
+        return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), extra);
     }
 
     // ===================================================
@@ -117,6 +158,9 @@ public class ShopData {
         // 💡 TradeItemのリストをそのまま保存（Bukkitが自動的にシリアライズします）
         section.set("pay", payItems);
         section.set("receive", receiveItems);
+        section.set("enabled", enabled);
+        section.set("limit_per_player", limitPerPlayer);
+        section.set("cooldown_sec", cooldownSec);
     }
 
     /**
@@ -136,6 +180,6 @@ public class ShopData {
         if (payItems == null) payItems = new ArrayList<>();
         if (receiveItems == null) receiveItems = new ArrayList<>();
 
-        return new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems);
+        return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), map);
     }
 }

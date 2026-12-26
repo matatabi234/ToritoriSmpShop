@@ -63,6 +63,26 @@ public class ShopListListener implements Listener {
             return;
         }
 
+        // ===== ↕ 並べ替え =====
+        if (slot == ShopListGui.SLOT_SORT) {
+            ShopListGui.cycleSort(player);
+            ShopListGui.openPage(player, 0);
+            return;
+        }
+
+        // ===== 🔍 検索 =====
+        if (slot == ShopListGui.SLOT_SEARCH) {
+            if (event.getClick() == ClickType.RIGHT) {
+                ShopListGui.setSearch(player, null);
+                ShopListGui.openPage(player, 0);
+            } else {
+                ShopListGui.startSearch(player);
+                player.closeInventory();
+                player.sendMessage("§a🔍 検索ワードをチャットに入力してね（出品者名・アイテム名・IDの先頭）。キャンセルは cancel");
+            }
+            return;
+        }
+
         // ===== 🏠 メインGUIへ戻る =====
         if (slot == ShopListGui.SLOT_HOME) {
             ShopListGui.clearSession(player);

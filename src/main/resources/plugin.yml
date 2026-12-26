@@ -7,6 +7,28 @@ folia-supported: true
 # 💰 お金の取引で Vault を使う（無くても起動はする）
 softdepend: [Vault]
 
+commands:
+  torishop:
+    description: 取引ショップの管理コマンド
+    aliases: [tshop]
+  tgui:
+    description: 管理画面を直接開く
+  tbind:
+    description: ショップの紐付け
+  tunbind:
+    description: ショップの紐付けを解除
+  tsettings:
+    description: プレイヤー設定を変更
+    aliases: [tset]
+  toffline:
+    description: オフラインプレイヤー設定を変更
+    aliases: [toff]
+  treload:
+    description: ショップ設定をリロード
+    aliases: [trl]
+  topen:
+    description: 取引画面を指定プレイヤーに開く（NPC用・要権限）
+
 permissions:
   torismpshop.*:
     description: ToriSmpShop の全権限
