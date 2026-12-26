@@ -17,28 +17,28 @@ import java.util.concurrent.ConcurrentHashMap;
 public class NewItemSession {
 
     // ===== 支払いアイテムリスト（複数） =====
-    private static final Map<UUID, List<TradeItem>> payItems = new HashMap<>();
+    private static final Map<UUID, List<TradeItem>> payItems = new java.util.concurrent.ConcurrentHashMap<>();
 
     // ===== 受取アイテムリスト（複数） =====
-    private static final Map<UUID, List<TradeItem>> receiveItems = new HashMap<>();
+    private static final Map<UUID, List<TradeItem>> receiveItems = new java.util.concurrent.ConcurrentHashMap<>();
 
     // ===== モード管理 =====
-    private static final Set<UUID> selectingMode = new HashSet<>();      // アイテム選択中
+    private static final Set<UUID> selectingMode = java.util.concurrent.ConcurrentHashMap.newKeySet();      // アイテム選択中
     private static final Set<UUID> amountInputMode = ConcurrentHashMap.newKeySet();   // チャット(非同期)からも読む    // 個数入力中
 
     // 🌅 今どっちを編集中か？（支払い or 受取）
-    private static final Map<UUID, EditTarget> editTarget = new HashMap<>();
+    private static final Map<UUID, EditTarget> editTarget = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 🌅 追加中のアイテム（一時保存用）
-    private static final Map<UUID, ItemStack> tempItem = new HashMap<>();
+    private static final Map<UUID, ItemStack> tempItem = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 🌅 追加中の個数（一時保存用）
-    private static final Map<UUID, Integer> tempAmount = new HashMap<>();
+    private static final Map<UUID, Integer> tempAmount = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 💰 お金入力（チャット待ち）/ 追加中の金額 / カスタム画面モード
     private static final Set<UUID> moneyInputMode = ConcurrentHashMap.newKeySet();
-    private static final Map<UUID, BigDecimal> tempMoney = new HashMap<>();
-    private static final Set<UUID> customMode = new HashSet<>();
+    private static final Map<UUID, BigDecimal> tempMoney = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Set<UUID> customMode = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static void startMoneyInput(Player p) { moneyInputMode.add(p.getUniqueId()); }
     public static void stopMoneyInput(Player p) { moneyInputMode.remove(p.getUniqueId()); }
@@ -76,7 +76,7 @@ public class NewItemSession {
     }
 
     // 🗑️ 削除モード中のプレイヤー
-    private static final Set<UUID> deleteMode = new HashSet<>();
+    private static final Set<UUID> deleteMode = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * アイテム追加時の個数の一時保存
@@ -234,7 +234,7 @@ public class NewItemSession {
 
 
     // 🔍 検索キーワード保存
-    private static final Map<UUID, String> searchQuery = new HashMap<>();
+    private static final Map<UUID, String> searchQuery = new java.util.concurrent.ConcurrentHashMap<>();
     // 🔍 検索入力待ちフラグ
     private static final Set<UUID> waitingSearchInput = ConcurrentHashMap.newKeySet();
 
@@ -301,10 +301,10 @@ public class NewItemSession {
 
 
     // 🌅 編集中のインデックス（-1 = 新規追加モード）
-    private static final Map<UUID, Integer> editingIndex = new HashMap<>();
+    private static final Map<UUID, Integer> editingIndex = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 🌅 編集中の ShopData ID（null = 新規作成モード）
-    private static final Map<UUID, String> editingShopId = new HashMap<>();
+    private static final Map<UUID, String> editingShopId = new java.util.concurrent.ConcurrentHashMap<>();
 
     // ===================================
     // 🧹 セッション全消去

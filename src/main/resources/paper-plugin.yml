@@ -2,6 +2,8 @@ name: ToriSmpShop
 version: '1.1.3'
 main: jp.matatabi.torismpshop.ToriSmpShop
 api-version: '1.21.8'
+# 🌾 Folia 対応（Paper でもそのまま動く）
+folia-supported: true
 # ブートストラップクラスの指定（必要に応じて）
 bootstrapper: jp.matatabi.torismpshop.ToriSmpShopBootstrap
 # ロダークラスの指定（外部ライブラリを動的に読み込む場合）

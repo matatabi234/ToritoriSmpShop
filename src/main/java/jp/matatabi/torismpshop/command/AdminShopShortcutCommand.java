@@ -264,7 +264,9 @@ public class AdminShopShortcutCommand {
             target.sendMessage(Component.text("§cこの取引は見つからないよ💦"));
             return;
         }
-        jp.matatabi.torismpshop.gui.TradeGui.open(target, shop);
+        // Folia: コンソール/別リージョンから呼ばれても、対象プレイヤーのスレッドでGUIを開く
+        target.getScheduler().run(jp.matatabi.torismpshop.ToriSmpShop.getInstance(),
+                t -> jp.matatabi.torismpshop.gui.TradeGui.open(target, shop), null);
     }
 
     // 💡 /treload 用のコマンド組み立て

@@ -33,7 +33,7 @@ public class ChatInputListener implements Listener {
 
         event.setCancelled(true);
         String message = PlainTextComponentSerializer.plainText().serialize(event.message());
-        Bukkit.getScheduler().runTask(plugin, () -> handle(player, message));
+        player.getScheduler().run(plugin, t -> handle(player, message), null);   // プレイヤーのリージョンスレッドで実行（Folia対応）
     }
 
     // ===== ここから先はメインスレッド =====

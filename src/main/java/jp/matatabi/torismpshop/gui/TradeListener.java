@@ -37,7 +37,7 @@ public class TradeListener implements Listener {
 
     /** 連打での二重取引を防ぐ（ミリ秒） */
     private static final long COOLDOWN_MS = 300;
-    private static final Map<UUID, Long> lastTrade = new HashMap<>();
+    private static final Map<UUID, Long> lastTrade = new java.util.concurrent.ConcurrentHashMap<>();
 
     @EventHandler
     public void onClick(InventoryClickEvent event) {

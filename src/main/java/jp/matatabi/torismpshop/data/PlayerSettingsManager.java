@@ -12,7 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public class PlayerSettingsManager {
-    private static final Map<UUID, PlayerConfig> settings = new HashMap<>();
+    private static final Map<UUID, PlayerConfig> settings = new java.util.concurrent.ConcurrentHashMap<>();
     private static File file;
     private static Plugin plugin;
 
@@ -44,7 +44,7 @@ public class PlayerSettingsManager {
         return settings.computeIfAbsent(uuid, k -> new PlayerConfig(false,false));
     }
 
-    public static void save() throws IOException {
+    public static synchronized void save() throws IOException {
         YamlConfiguration config = new YamlConfiguration();
         for (Map.Entry<UUID, PlayerConfig> entry : settings.entrySet()) {
             config.set(entry.getKey().toString(), entry.getValue());
@@ -56,7 +56,13 @@ public class PlayerSettingsManager {
         if (!file.exists()) return;
         YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
         for (String key : config.getKeys(false)) {
-            settings.put(UUID.fromString(key), (PlayerConfig) config.get(key));
+            try {
+                if (config.get(key) instanceof PlayerConfig pc) {
+                    settings.put(UUID.fromString(key), pc);
+                }
+            } catch (IllegalArgumentException ignored) {
+                // UUIDとして読めないキーはスキップ
+            }
         }
     }
 

@@ -42,9 +42,9 @@ public class TradeGui {
     public static final int SLOT_CANCEL = 53;  // ❌ キャンセル
 
     // 🌅 表示中の ShopData を記憶（クリック時に使う）
-    private static final Map<UUID, String> viewingShopId = new HashMap<>();
+    private static final Map<UUID, String> viewingShopId = new java.util.concurrent.ConcurrentHashMap<>();
     // 🛡️ 画面を開いた時点の内容の署名（開いたあとに編集されたら実行を止める）
-    private static final Map<UUID, String> viewingSignature = new HashMap<>();
+    private static final Map<UUID, String> viewingSignature = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * 取引GUI を開く
