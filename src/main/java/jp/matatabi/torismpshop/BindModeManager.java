@@ -3,7 +3,7 @@ package jp.matatabi.torismpshop;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitTask;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,9 +25,9 @@ public class BindModeManager {
         public final Mode mode;
         public final String shopId;       // NEW_BIND用（RENAME時はnull）
         public final String displayName;  // 新しい表示名
-        public final BukkitTask timeoutTask;
+        public final ScheduledTask timeoutTask;
 
-        public BindSession(Mode mode, String shopId, String displayName, BukkitTask timeoutTask) {
+        public BindSession(Mode mode, String shopId, String displayName, ScheduledTask timeoutTask) {
             this.mode = mode;
             this.shopId = shopId;
             this.displayName = displayName;
@@ -35,7 +35,7 @@ public class BindModeManager {
         }
     }
 
-    private static final Map<UUID, BindSession> sessions = new HashMap<>();
+    private static final Map<UUID, BindSession> sessions = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final long TIMEOUT_TICKS = 20L * 60; // 60秒
 
@@ -43,9 +43,10 @@ public class BindModeManager {
     public static void setNewBind(Player player, String shopId, String displayName) {
         cancelExisting(player);
 
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(
+        ScheduledTask task = player.getScheduler().runDelayed(
                 ToriSmpShop.getInstance(),
-                () -> onTimeout(player),
+                t -> onTimeout(player),
+                null,
                 TIMEOUT_TICKS
         );
         sessions.put(player.getUniqueId(), new BindSession(
@@ -57,9 +58,10 @@ public class BindModeManager {
     public static void setRenameOnly(Player player, String newName) {
         cancelExisting(player);
 
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(
+        ScheduledTask task = player.getScheduler().runDelayed(
                 ToriSmpShop.getInstance(),
-                () -> onTimeout(player),
+                t -> onTimeout(player),
+                null,
                 TIMEOUT_TICKS
         );
 
@@ -119,9 +121,10 @@ public class BindModeManager {
      * 🗑️ Unbindモード開始
      */
     public static void setUnbind(Player player) {
-        BukkitTask task = Bukkit.getScheduler().runTaskLater(
+        ScheduledTask task = player.getScheduler().runDelayed(
                 ToriSmpShop.getInstance(),
-                () -> onTimeout(player),
+                t -> onTimeout(player),
+                null,
                 TIMEOUT_TICKS
         );
         BindSession session = new BindSession(Mode.UNBIND, null, null, task);

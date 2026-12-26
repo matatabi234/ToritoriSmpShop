@@ -29,7 +29,7 @@ public class ShopStorage {
     private static Plugin plugin;
     private static File shopsFile;
 
-    private static final List<ShopData> shops = new ArrayList<>();
+    private static final List<ShopData> shops = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private static ExecutorService writer;
 
@@ -69,7 +69,7 @@ public class ShopStorage {
     }
 
     /** 🌅 保存（同じIDなら上書き、無ければ追加）※メインスレッドから呼ぶ */
-    public static void save(ShopData shop) {
+    public static synchronized void save(ShopData shop) {
         boolean replaced = false;
         for (int i = 0; i < shops.size(); i++) {
             if (shops.get(i).getId().equals(shop.getId())) {
@@ -83,7 +83,7 @@ public class ShopStorage {
     }
 
     /** ID指定で削除（メモリ・ファイル両方）※メインスレッドから呼ぶ */
-    public static void delete(String id) {
+    public static synchronized void delete(String id) {
         boolean removed = shops.removeIf(s -> s.getId().equals(id));
         if (!removed) {
             plugin.getLogger().warning("削除対象が見つからない: " + id);
@@ -125,7 +125,7 @@ public class ShopStorage {
     }
 
     /** shops.yml から全ショップを読み込む（壊れた1件があっても他は読む） */
-    public static void loadAll() {
+    public static synchronized void loadAll() {
         shops.clear();
 
         YamlConfiguration config = YamlConfiguration.loadConfiguration(shopsFile);

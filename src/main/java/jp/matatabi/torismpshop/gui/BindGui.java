@@ -33,8 +33,8 @@ public class BindGui {
     public static final int SLOT_ITEM_END = 35;
 
     // ===== プレイヤーの状態管理 =====
-    private static final Map<UUID, Integer> currentPage = new HashMap<>();
-    private static final Map<UUID, Map<Integer, String>> slotToShopId = new HashMap<>();
+    private static final Map<UUID, Integer> currentPage = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, Map<Integer, String>> slotToShopId = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * GUIを開く

@@ -34,11 +34,11 @@ public class ShopListGui {
 
     // ===== プレイヤーの状態管理 =====
     // 現在のページ
-    private static final Map<UUID, Integer> currentPage = new HashMap<>();
+    private static final Map<UUID, Integer> currentPage = new java.util.concurrent.ConcurrentHashMap<>();
     // 編集モードON/OFF
-    private static final Map<UUID, Boolean> editMode = new HashMap<>();
+    private static final Map<UUID, Boolean> editMode = new java.util.concurrent.ConcurrentHashMap<>();
     // スロット → ショップID のマッピング（クリック時に使う）
-    private static final Map<UUID, Map<Integer, String>> slotToShopId = new HashMap<>();
+    private static final Map<UUID, Map<Integer, String>> slotToShopId = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
      * GUIを開く

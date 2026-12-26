@@ -41,7 +41,7 @@ public final class ToriSmpShop extends JavaPlugin {
 
         getLogger().info("ToriSmpShop が起動したよ！");
 
-        Bukkit.getOnlinePlayers().forEach(Player::updateCommands);
+        Bukkit.getOnlinePlayers().forEach(p -> p.getScheduler().run(this, t -> p.updateCommands(), null));
     }
 
     @Override

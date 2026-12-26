@@ -26,12 +26,12 @@ public class ItemSelectGui {
     public static final int ITEMS_PER_PAGE = 45;
 
     // プレイヤーごとの現在ページを記憶（Playerのuuid → page番号）
-    private static final Map<java.util.UUID, Integer> currentPage = new HashMap<>();
+    private static final Map<java.util.UUID, Integer> currentPage = new java.util.concurrent.ConcurrentHashMap<>();
 
     // 全アイテムリスト（初回だけ作って使い回す）
-    private static List<Material> cachedItems = null;
+    private static volatile List<Material> cachedItems = null;
     // 🌅 ページ送り中フラグ（GUIを開き直す時は clearPage を防ぐ）
-    private static final java.util.Set<java.util.UUID> switching = new java.util.HashSet<>();
+    private static final java.util.Set<java.util.UUID> switching = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static boolean isSwitching(Player player) {
         return switching.contains(player.getUniqueId());
@@ -173,9 +173,10 @@ public class ItemSelectGui {
         player.openInventory(inv);
 
         // 🌅 フラグを降ろす（次のtickで安全に）
-        Bukkit.getScheduler().runTask(
+        player.getScheduler().run(
                 ToriSmpShop.getInstance(),
-                () -> unmarkSwitching(player)
+                t -> unmarkSwitching(player),
+                null
         );
     }
 
@@ -222,9 +223,7 @@ public class ItemSelectGui {
 
         // ファイルが無ければ → 非同期で生成
         plugin.getLogger().info("items.yml が無いので生成するよ...（初回のみ）");
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            generateAndSave(plugin, itemsFile);
-        });
+        Bukkit.getAsyncScheduler().runNow(plugin, t -> generateAndSave(plugin, itemsFile));
     }
 
     /**
