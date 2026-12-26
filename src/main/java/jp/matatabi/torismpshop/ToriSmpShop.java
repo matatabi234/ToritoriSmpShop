@@ -2,6 +2,9 @@ package jp.matatabi.torismpshop;
 
 import jp.matatabi.torismpshop.data.*;
 import jp.matatabi.torismpshop.gui.*;
+import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import jp.matatabi.torismpshop.command.AdminShopCommand;
+import jp.matatabi.torismpshop.command.AdminShopShortcutCommand;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandMap;
 import org.bukkit.configuration.serialization.ConfigurationSerialization;
@@ -39,13 +42,35 @@ public final class ToriSmpShop extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TypeSelectListener(), this);
         getServer().getPluginManager().registerEvents(new MoneyListener(), this);
 
+        // 🧭 コマンド登録（plugin.yml 方式なので onEnable で行う → PlugMan で再読み込み可能）
+        registerCommands();
+
         getLogger().info("ToriSmpShop が起動したよ！");
 
         Bukkit.getOnlinePlayers().forEach(p -> p.getScheduler().run(this, t -> p.updateCommands(), null));
     }
 
+    @SuppressWarnings("UnstableApiUsage")
+    private void registerCommands() {
+        getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
+            var adminShopNode = AdminShopCommand.build();
+            event.registrar().register(adminShopNode, "取引ショップの管理コマンド", java.util.List.of("tshop"));
+            AdminShopShortcutCommand.buildAllShortcuts(adminShopNode).forEach(shortcut ->
+                    event.registrar().register(shortcut.node(), shortcut.description(), shortcut.aliases()));
+        });
+    }
+
     @Override
     public void onDisable() {
+        // 開いている GUI を閉じる（再読み込み時に古い GUI が残らないように）
+        if (Bukkit.isPrimaryThread()) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                try {
+                    if (GuiHolder.isGui(p.getOpenInventory().getTopInventory())) p.closeInventory();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
         try {
             CommandMap commandMap = Bukkit.getCommandMap();
 
@@ -71,6 +96,9 @@ public final class ToriSmpShop extends JavaPlugin {
         }
         // 溜まっている shops.yml の書き込みを終わらせる
         ShopStorage.shutdown();
+        // 再読み込み時に二重登録にならないよう解除
+        ConfigurationSerialization.unregisterClass(TradeItem.class);
+        ConfigurationSerialization.unregisterClass(PlayerConfig.class);
         getLogger().info("ToriSmpShop を停止したよ〜");
     }
 
