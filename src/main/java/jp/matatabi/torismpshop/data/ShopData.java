@@ -22,6 +22,24 @@ public class ShopData {
     private int limitPerPlayer = 0;        // 1人あたりの回数上限（0 = 無制限）
     private int cooldownSec = 0;           // 同じ人の再利用までの秒数（0 = なし）
 
+    private boolean limitOn = false;
+    private boolean cooldownOn = false;
+
+    public boolean isLimitOn() { return limitOn; }
+    public boolean isCooldownOn() { return cooldownOn; }
+    public void setLimitOn(boolean on) {
+        this.limitOn = on;
+        if (on && limitPerPlayer <= 0) limitPerPlayer = 1;
+    }
+    public void setCooldownOn(boolean on) {
+        this.cooldownOn = on;
+        if (on && cooldownSec <= 0) cooldownSec = 60;
+    }
+    /** 実際に効く回数上限（0 = 無制限） */
+    public int effectiveLimit() { return limitOn ? limitPerPlayer : 0; }
+    /** 実際に効くクールダウン秒（0 = なし） */
+    public int effectiveCooldown() { return cooldownOn ? cooldownSec : 0; }
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public int getLimitPerPlayer() { return limitPerPlayer; }
@@ -34,6 +52,8 @@ public class ShopData {
         this.enabled = old.enabled;
         this.limitPerPlayer = old.limitPerPlayer;
         this.cooldownSec = old.cooldownSec;
+        this.limitOn = old.limitOn;
+        this.cooldownOn = old.cooldownOn;
         return this;
     }
 
@@ -41,6 +61,8 @@ public class ShopData {
         m.put("enabled", enabled);
         m.put("limit_per_player", limitPerPlayer);
         m.put("cooldown_sec", cooldownSec);
+        m.put("limit_on", limitOn);
+        m.put("cooldown_on", cooldownOn);
     }
 
     private static ShopData withSettings(ShopData d, Map<String, Object> m) {
@@ -50,6 +72,9 @@ public class ShopData {
         if (l instanceof Number n) d.setLimitPerPlayer(n.intValue());
         Object c = m.get("cooldown_sec");
         if (c instanceof Number n) d.setCooldownSec(n.intValue());
+        // ON/OFF が保存されていない旧データは、値があれば ON
+        d.limitOn = m.get("limit_on") instanceof Boolean on ? on : d.limitPerPlayer > 0;
+        d.cooldownOn = m.get("cooldown_on") instanceof Boolean on2 ? on2 : d.cooldownSec > 0;
         return d;
     }
 
@@ -138,7 +163,7 @@ public class ShopData {
         List<TradeItem> receiveItems = (List<TradeItem>) section.getList("receive", new ArrayList<>());
 
         Map<String, Object> extra = new HashMap<>();
-        for (String k : new String[]{"enabled", "limit_per_player", "cooldown_sec"}) {
+        for (String k : new String[]{"enabled", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
             if (section.contains(k)) extra.put(k, section.get(k));
         }
         return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), extra);
@@ -161,6 +186,8 @@ public class ShopData {
         section.set("enabled", enabled);
         section.set("limit_per_player", limitPerPlayer);
         section.set("cooldown_sec", cooldownSec);
+        section.set("limit_on", limitOn);
+        section.set("cooldown_on", cooldownOn);
     }
 
     /**

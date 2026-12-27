@@ -7,6 +7,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
 
 /**
  * 🛡️ GUI全体の安全ガード
@@ -20,6 +21,15 @@ public class GuiGuardListener implements Listener {
         if (GuiHolder.isGui(event.getView().getTopInventory())) {
             event.setCancelled(true);
         }
+    }
+
+    /** クリック処理を持つGUIを呼び出す（自分のインベントリ側のクリックは渡さない） */
+    @EventHandler
+    public void onDispatch(InventoryClickEvent event) {
+        Inventory top = event.getView().getTopInventory();
+        if (!GuiHolder.isGui(top) || event.getClickedInventory() != top) return;
+        GuiHolder holder = (GuiHolder) top.getHolder(false);
+        if (holder.onClick() != null) holder.onClick().accept(event);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -38,5 +48,7 @@ public class GuiGuardListener implements Listener {
         TradeGui.clearViewingShopId(p);
         BindModeManager.clear(p);
         ItemSelectGui.clearPage(p);
+        ChatPrompt.clear(p);
+        BindViewer.stop(p);
     }
 }

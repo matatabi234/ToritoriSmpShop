@@ -1,0 +1,11 @@
+# ===== 取引ログ =====
+# 保存先: plugins/ToriSmpShop/logs/
+#   latest.log                … 今日のログ
+#   yyyy-MM-dd-番号.log.gz    … 過去のログ（圧縮）
+trade-log:
+  # ログを保存するか (true / false)
+  enabled: true
+  # 何日分の圧縮ログを残すか（0 = 消さずに全部残す）
+  keep-days: 30
+  # latest.log がこのサイズ(MB)を超えたら、日付が変わる前でも圧縮する（0 = サイズでは区切らない）
+  max-size-mb: 10

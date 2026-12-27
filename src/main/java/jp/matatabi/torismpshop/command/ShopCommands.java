@@ -7,7 +7,11 @@ import jp.matatabi.torismpshop.data.PlayerSettingsManager;
 import jp.matatabi.torismpshop.data.ShopData;
 import jp.matatabi.torismpshop.data.ShopStorage;
 import jp.matatabi.torismpshop.data.UsageTracker;
+import jp.matatabi.torismpshop.data.TradeLogger;
 import jp.matatabi.torismpshop.gui.BindGui;
+import jp.matatabi.torismpshop.gui.BindViewer;
+import jp.matatabi.torismpshop.gui.ShopPickerGui;
+import jp.matatabi.torismpshop.gui.ShopSettingsGui;
 import jp.matatabi.torismpshop.gui.EntryListener;
 import jp.matatabi.torismpshop.gui.MainMenuGui;
 import jp.matatabi.torismpshop.gui.TradeGui;
@@ -39,7 +43,7 @@ public class ShopCommands implements TabExecutor {
     private static final String P_OPEN = "torismpshop.torishop.admin.open";
 
     private static final List<String> SUBS = List.of("help", "gui", "bind", "unbind", "reload", "settings", "offline",
-            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock");
+            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu");
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -101,6 +105,7 @@ public class ShopCommands implements TabExecutor {
                 try {
                     ShopStorage.reload();
                     PlayerSettingsManager.reload();
+                    TradeLogger.configure(ToriSmpShop.getInstance());
                     s.sendMessage("§aショップ設定とプレイヤー設定をリロードしたよ！");
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -110,29 +115,68 @@ public class ShopCommands implements TabExecutor {
             case "settings" -> settings(s, a, 1, false);
             case "offline" -> settings(s, a, a.length > 1 && a[1].equalsIgnoreCase("settings") ? 2 : 1, true);
             case "enable", "disable" -> {
+                boolean on = a[0].equalsIgnoreCase("enable");
+                if (a.length < 2) {
+                    pick(s, on ? ShopPickerGui.Purpose.ENABLE : ShopPickerGui.Purpose.DISABLE);
+                    return;
+                }
                 ShopData shop = manageable(s, a, 1);
                 if (shop == null) return;
-                boolean on = a[0].equalsIgnoreCase("enable");
                 shop.setEnabled(on);
                 ShopStorage.save(shop);
-                s.sendMessage(on ? "§a▶ 取引を再開したよ" : "§e⏸ 取引を一時停止したよ（削除はしてないよ）");
+                s.sendMessage(on ? "§a▶ 取引を有効にしたよ" : "§e⏸ 取引を無効にしたよ（削除はしてないよ）");
             }
-            case "limit" -> limit(s, a);
+            case "menu" -> {
+                if (a.length < 2) {
+                    pick(s, ShopPickerGui.Purpose.SETTINGS);
+                    return;
+                }
+                Player p = player(s);
+                ShopData shop = p == null ? null : manageable(s, a, 1);
+                if (shop != null) ShopSettingsGui.open(p, shop);
+            }
+            case "limit" -> {
+                if (a.length < 2) pick(s, ShopPickerGui.Purpose.SETTINGS);
+                else limit(s, a);
+            }
             case "resetusage" -> {
+                if (a.length < 2) {
+                    pick(s, ShopPickerGui.Purpose.RESET);
+                    return;
+                }
                 ShopData shop = manageable(s, a, 1);
                 if (shop == null) return;
-                UsageTracker.reset(shop.getId());
-                s.sendMessage("§a利用回数・クールダウンの記録をリセットしたよ");
+                if (a.length > 2) {
+                    OfflinePlayer target = Bukkit.getOfflinePlayer(a[2]);
+                    UsageTracker.reset(shop.getId(), target.getUniqueId());
+                    s.sendMessage("§a" + a[2] + " の利用回数をリセットしたよ");
+                } else {
+                    UsageTracker.reset(shop.getId());
+                    s.sendMessage("§a全員の利用回数・クールダウンをリセットしたよ");
+                }
             }
             case "bindnpc", "bindblock" -> {
                 if (!perm(s, P_BIND)) return;
                 Player p = player(s);
-                ShopData shop = p == null ? null : manageable(s, a, 1);
-                if (shop == null) return;
+                if (p == null) return;
                 boolean npc = a[0].equalsIgnoreCase("bindnpc");
+                if (a.length < 2) {
+                    ShopPickerGui.open(p, npc ? ShopPickerGui.Purpose.BIND_NPC : ShopPickerGui.Purpose.BIND_BLOCK);
+                    return;
+                }
+                ShopData shop = manageable(s, a, 1);
+                if (shop == null) return;
                 EntryListener.start(p, npc ? EntryListener.Kind.BIND_ENTITY : EntryListener.Kind.BIND_BLOCK, shop.getId());
                 p.sendMessage(npc ? "§a🔗 60秒以内に、紐付けたいNPCを右クリックしてね"
                         : "§a🔗 60秒以内に、紐付けたいブロックを右クリックしてね（感圧板もOK）");
+            }
+            case "showbinds" -> {
+                if (!perm(s, P_BIND)) return;
+                Player p = player(s);
+                if (p == null) return;
+                p.sendMessage(BindViewer.toggle(p)
+                        ? "§b✨ 紐付け先の表示を ON にしたよ（自分にだけ見えるよ。もう一度打つと OFF）"
+                        : "§7紐付け先の表示を OFF にしたよ");
             }
             case "unbindnpc", "unbindblock" -> {
                 if (!perm(s, P_UNBIND)) return;
@@ -249,8 +293,8 @@ public class ShopCommands implements TabExecutor {
         ShopData shop = manageable(s, a, 1);
         if (shop == null) return;
         if (a.length < 3) {
-            s.sendMessage("§7今の設定: 1人あたり " + (shop.getLimitPerPlayer() == 0 ? "無制限" : shop.getLimitPerPlayer() + "回")
-                    + " / クールダウン " + (shop.getCooldownSec() == 0 ? "なし" : shop.getCooldownSec() + "秒"));
+            s.sendMessage("§7今の設定: 1人あたり " + (shop.effectiveLimit() == 0 ? "無制限" : shop.effectiveLimit() + "回")
+                    + " / クールダウン " + (shop.effectiveCooldown() == 0 ? "なし" : shop.effectiveCooldown() + "秒"));
             s.sendMessage("§c変更: /torishop limit <取引ID> <回数(0=無制限)> [クールダウン秒(0=なし)]");
             return;
         }
@@ -260,6 +304,8 @@ public class ShopCommands implements TabExecutor {
             if (count < 0 || cool < 0) throw new NumberFormatException();
             shop.setLimitPerPlayer(count);
             shop.setCooldownSec(cool);
+            shop.setLimitOn(count > 0);
+            shop.setCooldownOn(cool > 0);
             ShopStorage.save(shop);
             s.sendMessage("§a設定したよ: 1人あたり " + (count == 0 ? "無制限" : count + "回")
                     + " / クールダウン " + (cool == 0 ? "なし" : cool + "秒"));
@@ -289,6 +335,12 @@ public class ShopCommands implements TabExecutor {
         }
         // Folia: 対象プレイヤーのスレッドでGUIを開く
         target.getScheduler().run(ToriSmpShop.getInstance(), t -> TradeGui.open(target, shop), null);
+    }
+
+    /** 取引IDを省略したときは、GUIで選ぶ */
+    private static void pick(CommandSender s, ShopPickerGui.Purpose purpose) {
+        Player p = player(s);
+        if (p != null) ShopPickerGui.open(p, purpose);
     }
 
     private static boolean perm(CommandSender s, String perm) {
@@ -336,12 +388,15 @@ public class ShopCommands implements TabExecutor {
                 "/torishop bind [ID 表示名] - 看板に紐づけ",
                 "/torishop bind name <名前> - 看板の表示名を変更",
                 "/torishop unbind - 看板の紐づけを解除",
-                "/torishop bindnpc <ID> - NPCに紐づけ（右クリックで取引）",
-                "/torishop bindblock <ID> - ブロック・感圧板に紐づけ",
+                "/torishop bindnpc [ID] - NPCに紐づけ",
+                "/torishop bindblock [ID] - ブロック・感圧板に紐づけ",
                 "/torishop unbindnpc / unbindblock - 紐づけ解除",
-                "/torishop enable|disable <ID> - 取引の再開・一時停止",
-                "/torishop limit <ID> <回数> [クールダウン秒] - 回数制限",
-                "/torishop resetusage <ID> - 利用回数をリセット",
+                "/torishop showbinds - 紐づけ先をパーティクル表示（ON/OFF）",
+                "/torishop enable|disable [ID] - 取引の有効・無効",
+                "/torishop menu [ID] - 取引の設定画面",
+                "/torishop limit [ID] [回数] [秒] - 回数制限",
+                "/torishop resetusage [ID] [プレイヤー] - 利用回数をリセット",
+                "※ [ID] を省略すると画面で選べるよ",
                 "/topen <ID> <プレイヤー> - 取引画面を開く（要権限・NPCコマンド用）",
                 "/torishop settings / offline settings - プレイヤー設定",
                 "/torishop reload - 再読み込み"
@@ -365,8 +420,9 @@ public class ShopCommands implements TabExecutor {
         String sub = a[0].toLowerCase(Locale.ROOT);
         String cur = a[a.length - 1];
         switch (sub) {
-            case "enable", "disable", "limit", "resetusage", "bindnpc", "bindblock" -> {
+            case "enable", "disable", "limit", "resetusage", "bindnpc", "bindblock", "menu" -> {
                 if (a.length == 2) return filter(shopIds(), cur);
+                if (a.length == 3 && sub.equals("resetusage")) return filter(onlineNames(), cur);
             }
             case "bind" -> {
                 if (a.length == 2) {

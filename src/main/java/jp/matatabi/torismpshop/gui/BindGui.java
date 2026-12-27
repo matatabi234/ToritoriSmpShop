@@ -164,7 +164,7 @@ public class BindGui {
         lore.add(Component.text("💰 支払い:", NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
         for (TradeItem t : shop.getPayItems()) {
-            lore.add(Component.text("  ・" + t.getMaterial().name() + " x" + t.getAmount(),
+            lore.add(Component.text("  ・" + Icons.label(t),
                     NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         }
 
@@ -172,7 +172,7 @@ public class BindGui {
         lore.add(Component.text("🎁 受取:", NamedTextColor.GREEN)
                 .decoration(TextDecoration.ITALIC, false));
         for (TradeItem t : shop.getReceiveItems()) {
-            lore.add(Component.text("  ・" + t.getMaterial().name() + " x" + t.getAmount(),
+            lore.add(Component.text("  ・" + Icons.label(t),
                     NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         }
 

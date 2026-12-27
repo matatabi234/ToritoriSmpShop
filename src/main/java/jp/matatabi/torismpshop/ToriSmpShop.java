@@ -25,6 +25,7 @@ public final class ToriSmpShop extends JavaPlugin {
         ShopStorage.initialize(this);
         BindStore.init(this);
         UsageTracker.init(this);
+        saveDefaultConfig();
         TradeLogger.init(this);
         PlayerSettingsManager.init(this);
         ShopStorage.loadAll();
@@ -44,6 +45,7 @@ public final class ToriSmpShop extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TypeSelectListener(), this);
         getServer().getPluginManager().registerEvents(new MoneyListener(), this);
         getServer().getPluginManager().registerEvents(new EntryListener(), this);
+        getServer().getPluginManager().registerEvents(new UnbindListener(), this);
 
         // 🧭 コマンド登録（plugin.yml 方式なので onEnable で行う → PlugMan で再読み込み可能）
         registerCommands();

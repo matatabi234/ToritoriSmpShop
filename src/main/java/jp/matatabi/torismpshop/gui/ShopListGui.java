@@ -27,6 +27,7 @@ public class ShopListGui {
     public static final int SLOT_HOME = 49;
     public static final int SLOT_SORT = 46;
     public static final int SLOT_SEARCH = 51;
+    public static final int SLOT_FILTER = 48;
     public static final int SLOT_NEXT_PAGE = 53;
 
     // 商品表示エリア（9〜35 = 27個）
@@ -48,6 +49,13 @@ public class ShopListGui {
     private static final Map<UUID, String> searchQuery = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Set<UUID> waitingSearch = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    private static final String[] FILTER_NAMES = {"すべて", "有効のみ", "無効のみ"};
+    private static final Map<UUID, Integer> filterMode = new java.util.concurrent.ConcurrentHashMap<>();
+    public static void cycleFilter(Player p) {
+        filterMode.merge(p.getUniqueId(), 1, (a, b) -> (a + 1) % FILTER_NAMES.length);
+        currentPage.put(p.getUniqueId(), 0);
+    }
+
     public static boolean isWaitingSearch(Player p) { return waitingSearch.contains(p.getUniqueId()); }
     public static void startSearch(Player p) { waitingSearch.add(p.getUniqueId()); }
     public static void stopSearch(Player p) { waitingSearch.remove(p.getUniqueId()); }
@@ -63,6 +71,8 @@ public class ShopListGui {
 
     private static List<ShopData> visibleShops(Player p) {
         List<ShopData> list = ShopStorage.getAll();
+        int filter = filterMode.getOrDefault(p.getUniqueId(), 0);
+        if (filter != 0) list.removeIf(sd -> sd.isEnabled() != (filter == 1));
         String q = searchQuery.get(p.getUniqueId());
         if (q != null) {
             String lq = q.toLowerCase(Locale.ROOT);
@@ -185,6 +195,13 @@ public class ShopListGui {
                         Component.text("右クリック: 検索を解除", NamedTextColor.GRAY),
                         Component.text("該当: " + allShops.size() + " 件", NamedTextColor.DARK_GRAY))));
 
+        // 状態の絞り込み
+        int filter = filterMode.getOrDefault(player.getUniqueId(), 0);
+        inv.setItem(SLOT_FILTER, createButton(
+                filter == 1 ? Material.LIME_DYE : filter == 2 ? Material.GRAY_DYE : Material.WHITE_DYE,
+                Component.text("状態: " + FILTER_NAMES[filter], NamedTextColor.AQUA),
+                List.of(Component.text("クリックで すべて → 有効 → 無効", NamedTextColor.GRAY))));
+
         // 🏠 メインGUIに戻る
         inv.setItem(SLOT_HOME, createButton(
                 Material.OAK_DOOR,
@@ -221,7 +238,9 @@ public class ShopListGui {
 
         // タイトル
         String shortId = shop.getId().substring(0, 8);
-        meta.displayName(Component.text("取引 #" + shortId, NamedTextColor.YELLOW)
+        meta.displayName(Component.text(shop.isEnabled() ? "【有効】 " : "【無効】 ",
+                        shop.isEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED)
+                .append(Component.text("取引 #" + shortId, NamedTextColor.YELLOW))
                 .decoration(TextDecoration.ITALIC, false));
 
         // Lore組み立て
@@ -233,7 +252,7 @@ public class ShopListGui {
         lore.add(Component.text("💰 支払い:", NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
         for (TradeItem t : shop.getPayItems()) {
-            lore.add(Component.text("  ・" + t.getMaterial().name() + " x" + t.getAmount(),
+            lore.add(Component.text("  ・" + Icons.label(t),
                     NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         }
 
@@ -241,19 +260,16 @@ public class ShopListGui {
         lore.add(Component.text("🎁 受取:", NamedTextColor.GREEN)
                 .decoration(TextDecoration.ITALIC, false));
         for (TradeItem t : shop.getReceiveItems()) {
-            lore.add(Component.text("  ・" + t.getMaterial().name() + " x" + t.getAmount(),
+            lore.add(Component.text("  ・" + Icons.label(t),
                     NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         }
 
         lore.add(Component.text("━━━━━━━━━━━━", NamedTextColor.DARK_GRAY)
                 .decoration(TextDecoration.ITALIC, false));
 
-        if (!shop.isEnabled()) {
-            lore.add(Component.text("⏸ 停止中", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
-        }
-        if (shop.getLimitPerPlayer() > 0 || shop.getCooldownSec() > 0) {
-            lore.add(Component.text("制限: 1人" + (shop.getLimitPerPlayer() > 0 ? shop.getLimitPerPlayer() + "回" : "無制限")
-                    + " / CD " + shop.getCooldownSec() + "秒", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        if (shop.effectiveLimit() > 0 || shop.effectiveCooldown() > 0) {
+            lore.add(Component.text("制限: 1人" + (shop.effectiveLimit() > 0 ? shop.effectiveLimit() + "回" : "無制限")
+                    + " / CD " + shop.effectiveCooldown() + "秒", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         }
 
         // 出品者
@@ -265,16 +281,15 @@ public class ShopListGui {
 
         // モード別の操作説明
         if (isEdit) {
-            lore.add(Component.text("⚠️ 編集モード中", NamedTextColor.RED)
-                    .decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("左クリック: 編集", NamedTextColor.YELLOW)
-                    .decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("右クリック: 削除", NamedTextColor.RED)
-                    .decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("⚠️ 編集モード中", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("左クリック: 編集", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("右クリック: 削除", NamedTextColor.RED).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("Shift+左: NPC用コマンド", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         } else {
-            lore.add(Component.text("▶ クリックで詳細", NamedTextColor.YELLOW)
-                    .decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("▶ 左クリック: 詳細（閲覧のみ）", NamedTextColor.YELLOW).decoration(TextDecoration.ITALIC, false));
+            lore.add(Component.text("▶ 右クリック: 設定（有効/無効・制限）", NamedTextColor.AQUA).decoration(TextDecoration.ITALIC, false));
         }
+        lore.add(Component.text("Shift+右: 設定", NamedTextColor.DARK_GRAY).decoration(TextDecoration.ITALIC, false));
 
         meta.lore(lore);
         icon.setItemMeta(meta);
@@ -352,6 +367,7 @@ public class ShopListGui {
         editMode.remove(uuid);
         slotToShopId.remove(uuid);
         sortMode.remove(uuid);
+        filterMode.remove(uuid);
         searchQuery.remove(uuid);
         waitingSearch.remove(uuid);
     }

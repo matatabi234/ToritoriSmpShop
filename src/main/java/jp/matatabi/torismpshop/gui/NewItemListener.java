@@ -24,7 +24,7 @@ public class NewItemListener implements Listener {
         if (title == null) return;
 
         String titleStr = PlainTextComponentSerializer.plainText().serialize(title);
-        if (!titleStr.equals("新規作成")) return;
+        if (!titleStr.equals("新規作成") && !titleStr.equals("取引の編集")) return;
 
         // GUIの操作をキャンセル（アイテム取れないように）
         event.setCancelled(true);
@@ -32,6 +32,15 @@ public class NewItemListener implements Listener {
         if (!(event.getWhoClicked() instanceof Player player)) return;
 
         int slot = event.getRawSlot();
+
+        // ===== ⬅ 戻る（保存しない）=====
+        if (slot == NewItemGui.SLOT_BACK) {
+            boolean editing = NewItemSession.getEditingShopId(player) != null;
+            NewItemSession.clear(player);
+            if (editing) ShopListGui.open(player);
+            else MainMenuGui.open(player);
+            return;
+        }
 
         // ===== 💰 支払い設定 =====
         if (slot == NewItemGui.SLOT_PAY) {

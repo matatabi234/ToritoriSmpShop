@@ -41,14 +41,14 @@ public final class UsageTracker {
 
     /** 取引できないときは理由、OKなら null */
     public static String check(ShopData shop, UUID player) {
-        if (shop.getLimitPerPlayer() <= 0 && shop.getCooldownSec() <= 0) return null;
+        if (shop.effectiveLimit() <= 0 && shop.effectiveCooldown() <= 0) return null;
         long[] e = data.getOrDefault(shop.getId(), Map.of()).get(player);
         if (e == null) return null;
-        if (shop.getLimitPerPlayer() > 0 && e[0] >= shop.getLimitPerPlayer()) {
-            return "この取引は1人 " + shop.getLimitPerPlayer() + " 回までだよ（もう上限に達したよ）";
+        if (shop.effectiveLimit() > 0 && e[0] >= shop.effectiveLimit()) {
+            return "この取引は1人 " + shop.effectiveLimit() + " 回までだよ（もう上限に達したよ）";
         }
-        if (shop.getCooldownSec() > 0) {
-            long left = shop.getCooldownSec() * 1000L - (System.currentTimeMillis() - e[1]);
+        if (shop.effectiveCooldown() > 0) {
+            long left = shop.effectiveCooldown() * 1000L - (System.currentTimeMillis() - e[1]);
             if (left > 0) return "クールダウン中だよ。あと " + ((left + 999) / 1000) + " 秒待ってね";
         }
         return null;
@@ -64,6 +64,18 @@ public final class UsageTracker {
 
     public static synchronized void reset(String shopId) {
         if (data.remove(shopId) != null) save();
+    }
+
+    public static synchronized void reset(String shopId, UUID player) {
+        Map<UUID, long[]> m = data.get(shopId);
+        if (m != null && m.remove(player) != null) save();
+    }
+
+    /** この取引を使ったことがあるプレイヤーと利用回数 */
+    public static Map<UUID, Long> counts(String shopId) {
+        Map<UUID, Long> out = new java.util.LinkedHashMap<>();
+        data.getOrDefault(shopId, Map.of()).forEach((u, e) -> out.put(u, e[0]));
+        return out;
     }
 
     private static void save() {

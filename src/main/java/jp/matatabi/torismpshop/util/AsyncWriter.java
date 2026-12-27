@@ -55,6 +55,11 @@ public final class AsyncWriter {
         });
     }
 
+    /** 同じ書き込みスレッドで任意の処理を順番に実行する */
+    public static void submit(Runnable r) {
+        run(r);
+    }
+
     private static synchronized void run(Runnable r) {
         if (ex == null || ex.isShutdown()) {
             r.run();   // 停止後などは、その場で書く

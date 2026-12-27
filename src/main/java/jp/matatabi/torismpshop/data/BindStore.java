@@ -44,6 +44,7 @@ public final class BindStore {
         return b.getWorld().getName() + "|" + b.getX() + "|" + b.getY() + "|" + b.getZ();
     }
 
+    public static List<String> blockKeys() { return new ArrayList<>(blocks.keySet()); }
     public static String entityShop(UUID id) { return entities.get(id); }
     public static String blockShop(Block b) { return blocks.get(key(b)); }
 
