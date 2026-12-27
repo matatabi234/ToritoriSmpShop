@@ -49,6 +49,7 @@ public class GuiGuardListener implements Listener {
         BindModeManager.clear(p);
         ItemSelectGui.clearPage(p);
         ChatPrompt.clear(p);
+        jp.matatabi.torismpshop.util.DebugLog.clear(p);
         BindViewer.stop(p);
     }
 }

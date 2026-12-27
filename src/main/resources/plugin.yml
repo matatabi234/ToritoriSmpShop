@@ -51,6 +51,7 @@ permissions:
       torismpshop.torishop.admin.reload: true
       torismpshop.torishop.admin.manageall: true
       torismpshop.torishop.admin.open: true
+      torismpshop.torishop.admin.debug: true
       torismpshop.torishop.admin.settings.*: true
   torismpshop.torishop.admin.settings.*:
     description: 設定変更コマンドの全権限
@@ -85,4 +86,7 @@ permissions:
     default: op
   torismpshop.torishop.admin.open:
     description: /topen（NPCから取引画面を開く）の実行。一般プレイヤーには渡さず、NPCプラグインにコンソール実行させる
+    default: op
+  torismpshop.torishop.admin.debug:
+    description: デバッグ表示（/torishop showdebugs）
     default: op

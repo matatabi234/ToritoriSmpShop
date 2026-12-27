@@ -14,7 +14,7 @@ import java.util.List;
 
 public class CustomItemSelectGui {
 
-    public static final String TITLE = "§b➕ カスタムアイテム追加";
+    public static final String TITLE = "§1➕ カスタムアイテム追加";
 
     // スロット定数
     public static final int SLOT_ITEM = 11;      // 🎁 アイテム設定

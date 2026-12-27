@@ -66,7 +66,7 @@ public class BindGui {
         currentPage.put(player.getUniqueId(), page);
 
         // ===== インベントリ作成 =====
-        String title = "§d🔗 Bind対象を選ぼう §7[" + (page + 1) + "/" + totalPages + "]";
+        String title = "§5🔗 Bind対象を選ぼう §8[" + (page + 1) + "/" + totalPages + "]";
         Inventory inv = GuiHolder.create(54, Component.text(title));
 
         // ===== 区切りガラス（0-8 と 36-44） =====

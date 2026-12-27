@@ -29,7 +29,7 @@ public class NewItemGui {
      */
     public static void open(Player player) {
         boolean editing = NewItemSession.getEditingShopId(player) != null;
-        Component title = Component.text(editing ? "取引の編集" : "新規作成", NamedTextColor.GOLD);
+        Component title = Component.text(editing ? "取引の編集" : "新規作成", NamedTextColor.DARK_BLUE);
         Inventory inv = GuiHolder.create(27, title);
 
         // ===== セッションからリスト取得 =====

@@ -21,7 +21,7 @@ import java.util.*;
  */
 public class TradeGui {
 
-    public static final String TITLE_PREFIX = "§6取引: ";
+    public static final String TITLE_PREFIX = "§1取引: ";
 
     // ===== スロット定数 =====
     // 💰 支払うアイテム表示エリア
@@ -52,9 +52,10 @@ public class TradeGui {
     public static void open(Player player, ShopData shop) {
         // ⏸ 停止中の取引は、管理できる人以外は開けない
         if (!shop.isEnabled() && !shop.canManage(player)) {
-            player.sendMessage("§cこの取引は今は停止中だよ💦");
+            jp.matatabi.torismpshop.data.Messages.send(player, "disabled");
             return;
         }
+        jp.matatabi.torismpshop.util.DebugLog.send(player, "取引画面を開く shop=" + shop.getId());
         String title = TITLE_PREFIX + shop.getOwnerName();
         Inventory gui = GuiHolder.create(54, Component.text(title));
 

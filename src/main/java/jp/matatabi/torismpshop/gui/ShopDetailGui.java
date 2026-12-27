@@ -20,7 +20,7 @@ public final class ShopDetailGui {
 
     public static void open(Player player, ShopData shop) {
         String id = shop.getId();
-        Inventory inv = GuiHolder.create(54, Component.text("§b🔍 取引の詳細（閲覧のみ）"), e -> {
+        Inventory inv = GuiHolder.create(54, Component.text("§1🔍 取引の詳細（閲覧のみ）"), e -> {
             if (e.getRawSlot() == SLOT_BACK) ShopListGui.open(player);
             if (e.getRawSlot() == SLOT_SETTINGS) {
                 ShopData now = ShopStorage.getById(id);

@@ -39,17 +39,17 @@ public final class UsageTracker {
         }
     }
 
-    /** 取引できないときは理由、OKなら null */
-    public static String check(ShopData shop, UUID player) {
-        if (shop.effectiveLimit() <= 0 && shop.effectiveCooldown() <= 0) return null;
+    /** 取引できないときは {メッセージキー, 置換文字, 値}、OKなら null */
+    public static String[] check(ShopData shop, UUID player) {
+        int limit = shop.effectiveLimit();
+        int cooldown = shop.effectiveCooldown();
+        if (limit <= 0 && cooldown <= 0) return null;
         long[] e = data.getOrDefault(shop.getId(), Map.of()).get(player);
         if (e == null) return null;
-        if (shop.effectiveLimit() > 0 && e[0] >= shop.effectiveLimit()) {
-            return "この取引は1人 " + shop.effectiveLimit() + " 回までだよ（もう上限に達したよ）";
-        }
-        if (shop.effectiveCooldown() > 0) {
-            long left = shop.effectiveCooldown() * 1000L - (System.currentTimeMillis() - e[1]);
-            if (left > 0) return "クールダウン中だよ。あと " + ((left + 999) / 1000) + " 秒待ってね";
+        if (limit > 0 && e[0] >= limit) return new String[]{"limit-reached", "{limit}", String.valueOf(limit)};
+        if (cooldown > 0) {
+            long left = cooldown * 1000L - (System.currentTimeMillis() - e[1]);
+            if (left > 0) return new String[]{"cooldown", "{seconds}", String.valueOf((left + 999) / 1000)};
         }
         return null;
     }

@@ -20,8 +20,8 @@ import java.util.List;
  */
 public class TradeItemListGui {
 
-    public static final String TITLE_PAY = "§6💰 支払いアイテム設定";
-    public static final String TITLE_RECEIVE = "§a🎁 受取アイテム設定";
+    public static final String TITLE_PAY = "§4💰 支払いアイテム設定";
+    public static final String TITLE_RECEIVE = "§2🎁 受取アイテム設定";
 
     // スロット定数
     public static final int SLOT_TITLE = 0;
@@ -54,7 +54,7 @@ public class TradeItemListGui {
         String baseTitle = (target == NewItemSession.EditTarget.PAY)
                 ? TITLE_PAY
                 : TITLE_RECEIVE;
-        String title = isDeleteMode ? "§c🗑️ 削除モード中" : baseTitle;
+        String title = isDeleteMode ? "§4🗑️ 削除モード中" : baseTitle;
         Inventory gui = GuiHolder.create(54, Component.text(title));
 
         // ===== アイテムリスト取得 =====

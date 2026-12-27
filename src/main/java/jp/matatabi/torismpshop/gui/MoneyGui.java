@@ -19,7 +19,7 @@ import java.util.List;
  */
 public class MoneyGui {
 
-    public static final String TITLE = "§6💰 お金設定";
+    public static final String TITLE = "§4💰 お金設定";
 
     public static final int SIZE = 45;
     public static final int SLOT_DISPLAY = 4;

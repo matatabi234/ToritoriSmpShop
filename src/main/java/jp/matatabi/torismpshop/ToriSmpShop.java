@@ -26,6 +26,7 @@ public final class ToriSmpShop extends JavaPlugin {
         BindStore.init(this);
         UsageTracker.init(this);
         saveDefaultConfig();
+        Messages.load(this);
         TradeLogger.init(this);
         PlayerSettingsManager.init(this);
         ShopStorage.loadAll();

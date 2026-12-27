@@ -1,5 +1,6 @@
 package jp.matatabi.torismpshop.gui;
 
+import jp.matatabi.torismpshop.data.Messages;
 import jp.matatabi.torismpshop.data.MoneyUtil;
 import jp.matatabi.torismpshop.data.PlayerSettingsManager;
 import jp.matatabi.torismpshop.data.ShopData;
@@ -61,7 +62,7 @@ public class TradeListener implements Listener {
         if (slot == TradeGui.SLOT_CANCEL) {
             TradeGui.clearViewingShopId(player);
             player.closeInventory();
-            player.sendMessage("§7取引をキャンセルしたよ");
+            Messages.send(player, "cancel");
             return;
         }
         if (slot == TradeGui.SLOT_CONFIRM) {
@@ -87,7 +88,7 @@ public class TradeListener implements Listener {
         }
         ShopData shop = ShopStorage.getById(shopId);
         if (shop == null) {
-            player.sendMessage("§cこの取引はもう存在しないよ💦");
+            Messages.send(player, "not-found");
             TradeGui.clearViewingShopId(player);
             player.closeInventory();
             return;
@@ -95,20 +96,20 @@ public class TradeListener implements Listener {
 
         // ⏸ 停止中 / 回数制限 / クールダウン
         if (!shop.isEnabled()) {
-            player.sendMessage("§cこの取引は今は停止中だよ💦");
+            Messages.send(player, "disabled");
             player.closeInventory();
             return;
         }
-        String blocked = UsageTracker.check(shop, player.getUniqueId());
+        String[] blocked = UsageTracker.check(shop, player.getUniqueId());
         if (blocked != null) {
-            player.sendMessage("§c" + blocked);
+            Messages.send(player, blocked[0], blocked[1], blocked[2]);
             return;
         }
 
         // ① 画面を開いたあとに編集されていないか
         String viewed = TradeGui.getViewingSignature(player);
         if (viewed == null || !viewed.equals(shop.signature())) {
-            player.sendMessage("§e⚠ 取引の内容が変更されたよ！新しい内容を確認してから、もう一度押してね");
+            Messages.send(player, "changed");
             TradeGui.open(player, shop);
             return;
         }
@@ -116,7 +117,7 @@ public class TradeListener implements Listener {
         // 自分の取引は設定で許可されている場合のみ
         if (shop.getOwnerUuid().equals(player.getUniqueId())
                 && !PlayerSettingsManager.get(player.getUniqueId()).isAllowSelfTrade()) {
-            player.sendMessage("§c自分の取引は実行できないよ〜🙈 (設定で許可すればOK)");
+            Messages.send(player, "self-trade");
             return;
         }
 
@@ -131,12 +132,12 @@ public class TradeListener implements Listener {
         boolean usesMoney = payMoney.signum() > 0 || receiveMoney.signum() > 0;
 
         if (usesMoney && !VaultBridge.isAvailable()) {
-            player.sendMessage("§c§l✖ 経済プラグイン(Vault)が見つからないから、お金の取引はできないよ💦");
+            Messages.send(player, "no-vault");
             return;
         }
         if (payMoney.signum() > 0 && !VaultBridge.has(player, payMoney)) {
-            player.sendMessage("§c§l✖ お金が足りないよ！");
-            player.sendMessage("§7必要: §6" + MoneyUtil.format(payMoney));
+            Messages.send(player, "no-money");
+            Messages.send(player, "need-money", "{money}", MoneyUtil.format(payMoney));
             return;
         }
 
@@ -148,9 +149,9 @@ public class TradeListener implements Listener {
             if (ti.isMoney()) continue;
             int missing = removeFromSim(sim, ti);
             if (missing > 0) {
-                player.sendMessage("§c§l✖ 必要な条件を満たすアイテムが足りないよ！");
-                player.sendMessage("§7必要: §f" + label(ti) + " x " + ti.getAmount()
-                        + " §7(§c不足 " + missing + "個§7)");
+                Messages.send(player, "no-item");
+                Messages.send(player, "need-item", "{item}", label(ti),
+                        "{amount}", String.valueOf(ti.getAmount()), "{missing}", String.valueOf(missing));
                 return;
             }
         }
@@ -167,8 +168,8 @@ public class TradeListener implements Listener {
                 ItemStack stack = template.clone();
                 stack.setAmount(give);
                 if (!tmp.addItem(stack).isEmpty()) {
-                    player.sendMessage("§c§l✖ インベントリに空きがないよ！");
-                    player.sendMessage("§7いらないアイテムを片付けてから、もう一度どうぞ〜");
+                    Messages.send(player, "no-space");
+                    Messages.send(player, "no-space-hint");
                     return;
                 }
                 remaining -= give;
@@ -178,7 +179,7 @@ public class TradeListener implements Listener {
 
         // ===== ④ お金（失敗したら元に戻して中止）=====
         if (payMoney.signum() > 0 && !VaultBridge.withdraw(player, payMoney)) {
-            player.sendMessage("§c§l✖ お金の支払いに失敗したよ💦 もう一度試してね");
+            Messages.send(player, "withdraw-failed");
             return;
         }
         if (receiveMoney.signum() > 0 && !VaultBridge.deposit(player, receiveMoney)) {
@@ -186,7 +187,7 @@ public class TradeListener implements Listener {
                 Bukkit.getLogger().severe("[ToriSmpShop] 返金に失敗: " + player.getName()
                         + " に " + payMoney.toPlainString() + " を戻せませんでした (shop=" + shopId + ")");
             }
-            player.sendMessage("§c§l✖ お金の受け取りに失敗したよ💦 取引は取り消したよ");
+            Messages.send(player, "deposit-failed");
             return;
         }
 
@@ -198,11 +199,12 @@ public class TradeListener implements Listener {
         UsageTracker.record(shop.getId(), player.getUniqueId());
 
         // ===== 成功メッセージ =====
-        player.sendMessage("§a§l✅ 取引成立！");
-        if (payMoney.signum() > 0) player.sendMessage("§7支払い: §6-" + MoneyUtil.format(payMoney));
-        if (receiveMoney.signum() > 0) player.sendMessage("§7受け取り: §6+" + MoneyUtil.format(receiveMoney));
-        player.sendMessage("§7" + shop.getOwnerName() + " §7さんの取引を利用したよ🤝");
-        player.playSound(player.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_YES, 1.0f, 1.2f);
+        Messages.send(player, "success");
+        if (payMoney.signum() > 0) Messages.send(player, "pay", "{money}", MoneyUtil.format(payMoney));
+        if (receiveMoney.signum() > 0) Messages.send(player, "receive", "{money}", MoneyUtil.format(receiveMoney));
+        Messages.send(player, "owner", "{owner}", shop.getOwnerName());
+        Messages.playSound(player, "success-sound");
+        jp.matatabi.torismpshop.util.DebugLog.send(player, "取引成立 shop=" + shopId);
     }
 
     // ===================================================

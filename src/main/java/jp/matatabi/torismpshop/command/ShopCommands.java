@@ -2,6 +2,7 @@ package jp.matatabi.torismpshop.command;
 
 import jp.matatabi.torismpshop.BindModeManager;
 import jp.matatabi.torismpshop.ToriSmpShop;
+import jp.matatabi.torismpshop.data.Messages;
 import jp.matatabi.torismpshop.data.PlayerConfig;
 import jp.matatabi.torismpshop.data.PlayerSettingsManager;
 import jp.matatabi.torismpshop.data.ShopData;
@@ -15,6 +16,7 @@ import jp.matatabi.torismpshop.gui.ShopSettingsGui;
 import jp.matatabi.torismpshop.gui.EntryListener;
 import jp.matatabi.torismpshop.gui.MainMenuGui;
 import jp.matatabi.torismpshop.gui.TradeGui;
+import jp.matatabi.torismpshop.util.DebugLog;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -40,10 +42,11 @@ public class ShopCommands implements TabExecutor {
     private static final String P_RELOAD = "torismpshop.torishop.admin.reload";
     private static final String P_SELF = "torismpshop.torishop.admin.settings.setself";
     private static final String P_SHOWALL = "torismpshop.torishop.admin.settings.setshowall";
+    private static final String P_DEBUG = "torismpshop.torishop.admin.debug";
     private static final String P_OPEN = "torismpshop.torishop.admin.open";
 
     private static final List<String> SUBS = List.of("help", "gui", "bind", "unbind", "reload", "settings", "offline",
-            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu");
+            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu", "showdebugs");
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -80,11 +83,28 @@ public class ShopCommands implements TabExecutor {
             return;
         }
         if (a.length == 0) {
-            help(s);
+            HelpPages.show(s, 1);
             return;
         }
         switch (a[0].toLowerCase(Locale.ROOT)) {
-            case "help" -> help(s);
+            case "help" -> {
+                int page = 1;
+                if (a.length > 1) {
+                    try {
+                        page = Integer.parseInt(a[1]);
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                HelpPages.show(s, page);
+            }
+            case "showdebugs" -> {
+                if (!perm(s, P_DEBUG)) return;
+                Player p = player(s);
+                if (p != null) {
+                    p.sendMessage(DebugLog.toggle(p) ? "§b🐞 デバッグ表示を ON にしたよ（自分にだけ見えるよ）"
+                            : "§7デバッグ表示を OFF にしたよ");
+                }
+            }
             case "gui" -> {
                 if (!perm(s, P_GUI)) return;
                 Player p = player(s);
@@ -106,6 +126,7 @@ public class ShopCommands implements TabExecutor {
                     ShopStorage.reload();
                     PlayerSettingsManager.reload();
                     TradeLogger.configure(ToriSmpShop.getInstance());
+                    Messages.load(ToriSmpShop.getInstance());
                     s.sendMessage("§aショップ設定とプレイヤー設定をリロードしたよ！");
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -187,7 +208,7 @@ public class ShopCommands implements TabExecutor {
                 p.sendMessage(npc ? "§e🗑 60秒以内に、解除したいNPCを右クリックしてね"
                         : "§e🗑 60秒以内に、解除したいブロックを右クリックしてね");
             }
-            default -> help(s);
+            default -> HelpPages.show(s, 1);
         }
     }
 
@@ -381,29 +402,6 @@ public class ShopCommands implements TabExecutor {
         };
     }
 
-    private static void help(CommandSender s) {
-        s.sendMessage("§6=== ToriSmpShop ヘルプ ===");
-        String[] lines = {
-                "/torishop gui  - 管理画面を開く",
-                "/torishop bind [ID 表示名] - 看板に紐づけ",
-                "/torishop bind name <名前> - 看板の表示名を変更",
-                "/torishop unbind - 看板の紐づけを解除",
-                "/torishop bindnpc [ID] - NPCに紐づけ",
-                "/torishop bindblock [ID] - ブロック・感圧板に紐づけ",
-                "/torishop unbindnpc / unbindblock - 紐づけ解除",
-                "/torishop showbinds - 紐づけ先をパーティクル表示（ON/OFF）",
-                "/torishop enable|disable [ID] - 取引の有効・無効",
-                "/torishop menu [ID] - 取引の設定画面",
-                "/torishop limit [ID] [回数] [秒] - 回数制限",
-                "/torishop resetusage [ID] [プレイヤー] - 利用回数をリセット",
-                "※ [ID] を省略すると画面で選べるよ",
-                "/topen <ID> <プレイヤー> - 取引画面を開く（要権限・NPCコマンド用）",
-                "/torishop settings / offline settings - プレイヤー設定",
-                "/torishop reload - 再読み込み"
-        };
-        for (String l : lines) s.sendMessage("§7" + l);
-    }
-
     @Override
     public List<String> onTabComplete(CommandSender s, Command cmd, String label, String[] args) {
         String name = cmd.getName().toLowerCase(Locale.ROOT);
@@ -420,6 +418,13 @@ public class ShopCommands implements TabExecutor {
         String sub = a[0].toLowerCase(Locale.ROOT);
         String cur = a[a.length - 1];
         switch (sub) {
+            case "help" -> {
+                if (a.length == 2) {
+                    List<String> pages = new ArrayList<>();
+                    for (int i = 1; i <= HelpPages.count(); i++) pages.add(String.valueOf(i));
+                    return filter(pages, cur);
+                }
+            }
             case "enable", "disable", "limit", "resetusage", "bindnpc", "bindblock", "menu" -> {
                 if (a.length == 2) return filter(shopIds(), cur);
                 if (a.length == 3 && sub.equals("resetusage")) return filter(onlineNames(), cur);

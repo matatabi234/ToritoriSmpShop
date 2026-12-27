@@ -127,8 +127,8 @@ public class ShopListGui {
         // インベントリ作成
         boolean isEdit = editMode.getOrDefault(player.getUniqueId(), false);
         String title = isEdit
-                ? "§c✏️ 取引一覧 (編集モード) §7[" + (page + 1) + "/" + totalPages + "]"
-                : "§b🏪 取引一覧 §7[" + (page + 1) + "/" + totalPages + "]";
+                ? "§4✏️ 取引一覧 (編集モード) §8[" + (page + 1) + "/" + totalPages + "]"
+                : "§1🏪 取引一覧 §8[" + (page + 1) + "/" + totalPages + "]";
         Inventory inv = GuiHolder.create(54, Component.text(title));
 
         // ===== 区切りガラス（0-8 と 36-44） =====
