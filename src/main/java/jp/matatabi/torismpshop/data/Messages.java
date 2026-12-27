@@ -38,8 +38,8 @@ public final class Messages {
     /** @param pairs "{money}", "1,000" のように、置き換える文字と値を交互に渡す */
     public static void send(Player player, String key, String... pairs) {
         if (!config.getBoolean(key + ".enabled", true)) return;
-        String text = config.getString(key + ".text", "");
-        if (text.isEmpty()) return;
+        String text = config.getString(key + ".text");
+        if (text == null || text.isEmpty()) return;
         text = text.replace('§', '&');
         for (int i = 0; i + 1 < pairs.length; i += 2) text = text.replace(pairs[i], pairs[i + 1].replace('§', '&'));
         player.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(text));

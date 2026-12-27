@@ -28,6 +28,20 @@ public final class ShopSettingsGui {
                     ShopData now = manageable(player, id);
                     if (now != null) UsageResetGui.open(player, now, 0);
                 }
+                case 29 -> {
+                    if (manageable(player, id) == null) return;
+                    ChatPrompt.ask(player, "§e取引の名前をチャットで入力してね（24文字まで / 「-」で名前を消す）", input -> {
+                        if (input.equalsIgnoreCase("cancel")) {
+                            change(player, id, s -> { });
+                        } else if (input.length() > 24) {
+                            player.sendMessage("§c名前は24文字までだよ");
+                            change(player, id, s -> { });
+                        } else {
+                            change(player, id, s -> s.setName(input.equals("-") ? "" : input));
+                        }
+                    });
+                }
+                case 33 -> change(player, id, s -> s.setCategory(nextCategory(s.getCategory())));
                 case 40 -> ShopListGui.open(player);
                 default -> { }
             }
@@ -42,8 +56,18 @@ public final class ShopSettingsGui {
         inv.setItem(24, Icons.of(Material.CLOCK, "§eクールダウン: " + shop.getCooldownSec() + " 秒",
                 shop.isCooldownOn() ? "§a適用中" : "§7今は OFF（設定すると ON になるよ）", "§e▶ クリックで変更"));
         inv.setItem(31, Icons.of(Material.MILK_BUCKET, "§b♻ 利用回数のリセット", "§7プレイヤーを選んで、または全員"));
+        inv.setItem(29, Icons.of(Material.NAME_TAG, "§e名前: " + shop.label(), "§e▶ クリックで変更"));
+        inv.setItem(33, Icons.of(Material.BOOKSHELF, "§eカテゴリ: " + (shop.getCategory().isEmpty() ? "なし" : shop.getCategory()),
+                "§e▶ クリックで次のカテゴリへ", "§7種類は config.yml の categories で変更"));
         inv.setItem(40, Icons.of(Material.OAK_DOOR, "§e⬅ 取引一覧へ"));
         player.openInventory(inv);
+    }
+
+    /** なし → 1番目 → … → 最後 → なし */
+    private static String nextCategory(String current) {
+        java.util.List<String> list = jp.matatabi.torismpshop.ToriSmpShop.getInstance().getConfig().getStringList("categories");
+        int next = list.indexOf(current) + 1;
+        return next < list.size() ? list.get(next) : "";
     }
 
     private static org.bukkit.inventory.ItemStack toggle(boolean on, String name, String onText, String offText) {

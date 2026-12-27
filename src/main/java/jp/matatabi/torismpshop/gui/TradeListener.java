@@ -94,6 +94,12 @@ public class TradeListener implements Listener {
             return;
         }
 
+        if (jp.matatabi.torismpshop.data.Lockdown.isActive()) {
+            Messages.send(player, "lockdown", "{reason}", jp.matatabi.torismpshop.data.Lockdown.reason());
+            player.closeInventory();
+            return;
+        }
+
         // ⏸ 停止中 / 回数制限 / クールダウン
         if (!shop.isEnabled()) {
             Messages.send(player, "disabled");

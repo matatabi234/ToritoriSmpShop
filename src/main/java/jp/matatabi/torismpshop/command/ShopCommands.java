@@ -2,6 +2,8 @@ package jp.matatabi.torismpshop.command;
 
 import jp.matatabi.torismpshop.BindModeManager;
 import jp.matatabi.torismpshop.ToriSmpShop;
+import jp.matatabi.torismpshop.data.BackupManager;
+import jp.matatabi.torismpshop.data.Lockdown;
 import jp.matatabi.torismpshop.data.Messages;
 import jp.matatabi.torismpshop.data.PlayerConfig;
 import jp.matatabi.torismpshop.data.PlayerSettingsManager;
@@ -16,6 +18,7 @@ import jp.matatabi.torismpshop.gui.ShopSettingsGui;
 import jp.matatabi.torismpshop.gui.EntryListener;
 import jp.matatabi.torismpshop.gui.MainMenuGui;
 import jp.matatabi.torismpshop.gui.TradeGui;
+import jp.matatabi.torismpshop.gui.TrashGui;
 import jp.matatabi.torismpshop.util.DebugLog;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
@@ -43,10 +46,11 @@ public class ShopCommands implements TabExecutor {
     private static final String P_SELF = "torismpshop.torishop.admin.settings.setself";
     private static final String P_SHOWALL = "torismpshop.torishop.admin.settings.setshowall";
     private static final String P_DEBUG = "torismpshop.torishop.admin.debug";
+    private static final String P_LOCKDOWN = "torismpshop.torishop.admin.lockdown";
     private static final String P_OPEN = "torismpshop.torishop.admin.open";
 
     private static final List<String> SUBS = List.of("help", "gui", "bind", "unbind", "reload", "settings", "offline",
-            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu", "showdebugs");
+            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu", "showdebugs", "trash", "backup", "lockdown");
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -97,6 +101,16 @@ public class ShopCommands implements TabExecutor {
                 }
                 HelpPages.show(s, page);
             }
+            case "trash" -> {
+                Player p = player(s);
+                if (p != null) TrashGui.open(p, 0);
+            }
+            case "backup" -> {
+                if (!perm(s, P_RELOAD)) return;
+                BackupManager.backup(ToriSmpShop.getInstance());
+                s.sendMessage("§a💾 バックアップを開始したよ（plugins/ToriSmpShop/backups）");
+            }
+            case "lockdown" -> lockdown(s, a);
             case "showdebugs" -> {
                 if (!perm(s, P_DEBUG)) return;
                 Player p = player(s);
@@ -127,6 +141,7 @@ public class ShopCommands implements TabExecutor {
                     PlayerSettingsManager.reload();
                     TradeLogger.configure(ToriSmpShop.getInstance());
                     Messages.load(ToriSmpShop.getInstance());
+                    BackupManager.configure(ToriSmpShop.getInstance());
                     s.sendMessage("§aショップ設定とプレイヤー設定をリロードしたよ！");
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -358,6 +373,33 @@ public class ShopCommands implements TabExecutor {
         target.getScheduler().run(ToriSmpShop.getInstance(), t -> TradeGui.open(target, shop), null);
     }
 
+    /** 緊急停止。OPだけでは使えず、権限を付与された人（とコンソール）のみ */
+    private void lockdown(CommandSender s, String[] a) {
+        if (!(s instanceof org.bukkit.command.ConsoleCommandSender) && !perm(s, P_LOCKDOWN)) return;
+        String mode = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "status";
+        switch (mode) {
+            case "on" -> {
+                String reason = a.length > 2 ? String.join(" ", Arrays.copyOfRange(a, 2, a.length)) : "";
+                Lockdown.set(true, reason);
+                // 開いている取引画面を閉じる
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    p.getScheduler().run(ToriSmpShop.getInstance(), t -> {
+                        if (TradeGui.getViewingShopId(p) != null) p.closeInventory();
+                    }, null);
+                }
+                s.sendMessage("§c🚨 緊急停止をONにしたよ。すべての取引が止まったよ");
+                ToriSmpShop.getInstance().getLogger().warning("緊急停止ON by " + s.getName() + " : " + Lockdown.reason());
+            }
+            case "off" -> {
+                Lockdown.set(false, "");
+                s.sendMessage("§a緊急停止を解除したよ");
+                ToriSmpShop.getInstance().getLogger().warning("緊急停止OFF by " + s.getName());
+            }
+            default -> s.sendMessage((Lockdown.isActive() ? "§c緊急停止中: " + Lockdown.reason() : "§a通常稼働中")
+                    + " §7(/torishop lockdown on [理由] | off)");
+        }
+    }
+
     /** 取引IDを省略したときは、GUIで選ぶ */
     private static void pick(CommandSender s, ShopPickerGui.Purpose purpose) {
         Player p = player(s);
@@ -424,6 +466,9 @@ public class ShopCommands implements TabExecutor {
                     for (int i = 1; i <= HelpPages.count(); i++) pages.add(String.valueOf(i));
                     return filter(pages, cur);
                 }
+            }
+            case "lockdown" -> {
+                if (a.length == 2) return filter(List.of("on", "off", "status"), cur);
             }
             case "enable", "disable", "limit", "resetusage", "bindnpc", "bindblock", "menu" -> {
                 if (a.length == 2) return filter(shopIds(), cur);

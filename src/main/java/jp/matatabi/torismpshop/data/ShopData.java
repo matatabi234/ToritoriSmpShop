@@ -25,6 +25,18 @@ public class ShopData {
     private boolean limitOn = false;
     private boolean cooldownOn = false;
 
+    private String name = "";
+    private String category = "";
+
+    public String getName() { return name; }
+    public void setName(String v) { this.name = v == null ? "" : v.replace("§", "").trim(); }
+    public String getCategory() { return category; }
+    public void setCategory(String v) { this.category = v == null ? "" : v; }
+    /** 表示用の名前（未設定なら「取引 #xxxxxxxx」） */
+    public String label() {
+        return name.isEmpty() ? "取引 #" + id.substring(0, Math.min(8, id.length())) : name;
+    }
+
     public boolean isLimitOn() { return limitOn; }
     public boolean isCooldownOn() { return cooldownOn; }
     public void setLimitOn(boolean on) {
@@ -50,6 +62,8 @@ public class ShopData {
     /** 編集で作り直すときに、追加設定を引き継ぐ */
     public ShopData copySettingsFrom(ShopData old) {
         this.enabled = old.enabled;
+        this.name = old.name;
+        this.category = old.category;
         this.limitPerPlayer = old.limitPerPlayer;
         this.cooldownSec = old.cooldownSec;
         this.limitOn = old.limitOn;
@@ -59,6 +73,8 @@ public class ShopData {
 
     private void putSettings(Map<String, Object> m) {
         m.put("enabled", enabled);
+        m.put("name", name);
+        m.put("category", category);
         m.put("limit_per_player", limitPerPlayer);
         m.put("cooldown_sec", cooldownSec);
         m.put("limit_on", limitOn);
@@ -66,6 +82,8 @@ public class ShopData {
     }
 
     private static ShopData withSettings(ShopData d, Map<String, Object> m) {
+        if (m.get("name") instanceof String s1) d.name = s1;
+        if (m.get("category") instanceof String s2) d.category = s2;
         Object e = m.get("enabled");
         if (e instanceof Boolean b) d.enabled = b;
         Object l = m.get("limit_per_player");
@@ -163,7 +181,7 @@ public class ShopData {
         List<TradeItem> receiveItems = (List<TradeItem>) section.getList("receive", new ArrayList<>());
 
         Map<String, Object> extra = new HashMap<>();
-        for (String k : new String[]{"enabled", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
+        for (String k : new String[]{"name", "category", "enabled", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
             if (section.contains(k)) extra.put(k, section.get(k));
         }
         return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), extra);
@@ -184,6 +202,8 @@ public class ShopData {
         section.set("pay", payItems);
         section.set("receive", receiveItems);
         section.set("enabled", enabled);
+        section.set("name", name);
+        section.set("category", category);
         section.set("limit_per_player", limitPerPlayer);
         section.set("cooldown_sec", cooldownSec);
         section.set("limit_on", limitOn);

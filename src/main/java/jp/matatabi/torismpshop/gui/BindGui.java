@@ -152,7 +152,7 @@ public class BindGui {
 
         // タイトル
         String shortId = shop.getId().substring(0, 8);
-        meta.displayName(Component.text("取引 #" + shortId, NamedTextColor.LIGHT_PURPLE)
+        meta.displayName(Component.text(shop.label(), NamedTextColor.LIGHT_PURPLE)
                 .decoration(TextDecoration.ITALIC, false));
 
         // Lore組み立て

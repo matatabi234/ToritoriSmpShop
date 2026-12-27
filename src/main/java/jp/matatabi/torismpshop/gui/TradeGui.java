@@ -50,6 +50,11 @@ public class TradeGui {
      * 取引GUI を開く
      */
     public static void open(Player player, ShopData shop) {
+        if (jp.matatabi.torismpshop.data.Lockdown.isActive()) {
+            jp.matatabi.torismpshop.data.Messages.send(player, "lockdown",
+                    "{reason}", jp.matatabi.torismpshop.data.Lockdown.reason());
+            return;
+        }
         // ⏸ 停止中の取引は、管理できる人以外は開けない
         if (!shop.isEnabled() && !shop.canManage(player)) {
             jp.matatabi.torismpshop.data.Messages.send(player, "disabled");
@@ -66,7 +71,7 @@ public class TradeGui {
         for (int i = DECO_START; i <= DECO_END; i++) {
             if (i == 22) {
                 // 中央に矢印
-                gui.setItem(i, createArrow());
+                gui.setItem(i, createArrow(shop.label()));
             } else {
                 gui.setItem(i, createGlassPane());
             }
@@ -133,11 +138,11 @@ public class TradeGui {
     /**
      * 🔄 交換矢印（中央）
      */
-    private static ItemStack createArrow() {
+    private static ItemStack createArrow(String shopName) {
         ItemStack item = new ItemStack(Material.ARROW);
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
-            meta.displayName(Component.text("§6§l🔄 交換")
+            meta.displayName(Component.text("§6§l🔄 " + shopName)
                     .decoration(TextDecoration.ITALIC, false));
             List<Component> lore = new ArrayList<>();
             lore.add(Component.text("§7上のアイテムを払うと").decoration(TextDecoration.ITALIC, false));

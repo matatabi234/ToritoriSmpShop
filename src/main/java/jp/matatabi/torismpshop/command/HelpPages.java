@@ -17,6 +17,9 @@ final class HelpPages {
                     new Line("/torishop settings <setself|setshowall> <MCID> <true|false>", "プレイヤー設定", "/tsettings , /tset"),
                     new Line("/torishop offline settings <setself|setshowall> <MCID> <true|false>", "オフラインの人の設定", "/toffline , /toff"),
                     new Line("/torishop reload", "設定を再読み込み", "/treload , /trl"),
+                    new Line("/torishop trash", "削除した取引を復元", null),
+                    new Line("/torishop backup", "今すぐバックアップ", null),
+                    new Line("/torishop lockdown <on|off> [理由]", "緊急停止（専用権限）", null),
                     new Line("/torishop showdebugs", "デバッグ表示 ON/OFF（自分だけ）", null),
             }),
             new Page("紐づけ・取引の入口", new Line[]{

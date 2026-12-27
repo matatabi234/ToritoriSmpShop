@@ -33,6 +33,10 @@ public class ShopStorage {
 
     private static ExecutorService writer;
 
+    /** ごみ箱の中身（削除した取引） */
+    public record Deleted(ShopData shop, long deletedAt) {}
+    private static final List<Deleted> trash = new java.util.concurrent.CopyOnWriteArrayList<>();
+
     public static void initialize(Plugin pl) {
         plugin = pl;
         shopsFile = new File(plugin.getDataFolder(), "shops.yml");
@@ -84,14 +88,83 @@ public class ShopStorage {
 
     /** ID指定で削除（メモリ・ファイル両方）※メインスレッドから呼ぶ */
     public static synchronized void delete(String id) {
-        boolean removed = shops.removeIf(s -> s.getId().equals(id));
-        if (!removed) {
+        ShopData target = getById(id);
+        if (target == null) {
             plugin.getLogger().warning("削除対象が見つからない: " + id);
             return;
         }
-        BindStore.removeShop(id);
-        UsageTracker.reset(id);
+        // 紐付けと利用回数は、ごみ箱から完全に消すまで残す（復元したら元どおり使える）
+        trash.add(0, new Deleted(target, System.currentTimeMillis()));
+        shops.remove(target);
+        writeTrash();
         writeAsync("商品を削除 (id=" + id + ")");
+    }
+
+    public static List<Deleted> getTrash() {
+        return new ArrayList<>(trash);
+    }
+
+    /** ごみ箱から戻す */
+    public static synchronized boolean restore(String id) {
+        for (Deleted d : trash) {
+            if (!d.shop().getId().equals(id)) continue;
+            if (getById(id) == null) shops.add(d.shop());
+            trash.remove(d);
+            writeAsync("商品を復元 (id=" + id + ")");
+            writeTrash();
+            return true;
+        }
+        return false;
+    }
+
+    private static void writeTrash() {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Deleted d : trash) {
+            Map<String, Object> m = d.shop().toMap();
+            m.put("deleted_at", d.deletedAt());
+            list.add(m);
+        }
+        YamlConfiguration config = new YamlConfiguration();
+        config.set("shops", list);
+        String yaml = config.saveToString();
+        writer.execute(() -> {
+            try {
+                File tmp = new File(shopsFile.getParentFile(), "trash.yml.tmp");
+                Files.writeString(tmp.toPath(), yaml, StandardCharsets.UTF_8);
+                Files.move(tmp.toPath(), new File(shopsFile.getParentFile(), "trash.yml").toPath(),
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                plugin.getLogger().severe("trash.yml の保存に失敗: " + e.getMessage());
+            }
+        });
+    }
+
+    /** ごみ箱の読み込み。保存期間(trash.keep-days)を過ぎたものは完全に削除する */
+    private static void loadTrash() {
+        trash.clear();
+        File file = new File(shopsFile.getParentFile(), "trash.yml");
+        if (!file.exists()) return;
+        int days = plugin.getConfig().getInt("trash.keep-days", 30);
+        long limit = days <= 0 ? 0 : System.currentTimeMillis() - days * 86_400_000L;
+        boolean purged = false;
+        for (Map<?, ?> map : YamlConfiguration.loadConfiguration(file).getMapList("shops")) {
+            try {
+                YamlConfiguration temp = new YamlConfiguration();
+                for (Map.Entry<?, ?> entry : map.entrySet()) temp.set(entry.getKey().toString(), entry.getValue());
+                ShopData shop = ShopData.fromSection(temp);
+                long at = temp.getLong("deleted_at");
+                if (at < limit) {
+                    BindStore.removeShop(shop.getId());
+                    UsageTracker.reset(shop.getId());
+                    purged = true;
+                } else {
+                    trash.add(new Deleted(shop, at));
+                }
+            } catch (Exception e) {
+                plugin.getLogger().warning("ごみ箱の読み込みに失敗（スキップ）: " + e.getMessage());
+            }
+        }
+        if (purged) writeTrash();
     }
 
     /** 現在のメモリ内容をファイルへ書く（YAML化はここ=メインスレッド、書き込みだけ別スレッド） */
@@ -144,6 +217,7 @@ public class ShopStorage {
                 plugin.getLogger().warning("ショップの読み込みに失敗（スキップ）: " + e.getMessage());
             }
         }
+        loadTrash();
         plugin.getLogger().info(shops.size() + " 件のショップを読み込んだよ🌅");
     }
 

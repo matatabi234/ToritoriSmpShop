@@ -71,3 +71,8 @@ withdraw-failed:
 deposit-failed:
   enabled: true
   text: "&c&l✖ お金の受け取りに失敗したよ💦 取引は取り消したよ"
+
+# --- 緊急停止中 ---
+lockdown:               # {reason}
+  enabled: true
+  text: "&c🚨 今はすべての取引を停止しているよ（{reason}）"

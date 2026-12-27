@@ -9,3 +9,29 @@ trade-log:
   keep-days: 30
   # latest.log がこのサイズ(MB)を超えたら、日付が変わる前でも圧縮する（0 = サイズでは区切らない）
   max-size-mb: 10
+
+# ===== 取引のカテゴリ（取引の設定画面で選べる）=====
+categories:
+  - 鉱石
+  - 食料
+  - 建材
+  - 装備
+  - その他
+
+# ===== ごみ箱 =====
+trash:
+  # 削除した取引を残す日数（0 = ずっと残す）
+  keep-days: 30
+
+# ===== 自動バックアップ（plugins/ToriSmpShop/backups/）=====
+backup:
+  enabled: true
+  # サーバー起動時（プラグイン読み込み時）にも作る
+  on-startup: true
+  # 何時間ごとに作るか（0 = 使わない）
+  every-hours: 0
+  # 毎日この時刻に作る（サーバーの時刻。複数指定できる）
+  daily-at:
+    - "04:00"
+  # 残す個数（0 = 全部残す）
+  keep: 14

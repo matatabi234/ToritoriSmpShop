@@ -28,8 +28,10 @@ public final class ToriSmpShop extends JavaPlugin {
         saveDefaultConfig();
         Messages.load(this);
         TradeLogger.init(this);
-        PlayerSettingsManager.init(this);
+        Lockdown.init(this);
         ShopStorage.loadAll();
+        BackupManager.init(this);
+        PlayerSettingsManager.init(this);
         // 🛡️ 最初に登録：GUIでのクリック/ドラッグを全部止める + 退出時の掃除
         getServer().getPluginManager().registerEvents(new GuiGuardListener(), this);
         getServer().getPluginManager().registerEvents(new MainMenuListener(), this);
@@ -88,6 +90,7 @@ public final class ToriSmpShop extends JavaPlugin {
             getLogger().warning("コマンドの登録解除に失敗: " + t.getMessage());
         }
         // 溜まっている shops.yml の書き込みを終わらせる
+        Bukkit.getAsyncScheduler().cancelTasks(this);
         ShopStorage.shutdown();
         AsyncWriter.shutdown();
         // 再読み込み時に二重登録にならないよう解除
