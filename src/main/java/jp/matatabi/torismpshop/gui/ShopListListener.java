@@ -77,6 +77,16 @@ public class ShopListListener implements Listener {
             return;
         }
 
+        if (slot == ShopListGui.SLOT_CATEGORY) {
+            ShopListGui.cycleCategory(player);
+            ShopListGui.openPage(player, 0);
+            return;
+        }
+        if (slot == ShopListGui.SLOT_TRASH) {
+            TrashGui.open(player, 0);
+            return;
+        }
+
         // ===== 🔍 検索 =====
         if (slot == ShopListGui.SLOT_SEARCH) {
             if (event.getClick() == ClickType.RIGHT) {
@@ -145,9 +155,7 @@ public class ShopListListener implements Listener {
                 }
                 // 🗑 右クリック：削除
                 else if (event.getClick() == ClickType.RIGHT) {
-                    ShopStorage.delete(shopId);
-                    player.sendMessage("§c🗑 商品を削除したよ！ (id=" + shopId.substring(0, 8) + "...)");
-                    ShopListGui.openPage(player, ShopListGui.getCurrentPage(player));
+                    DeleteConfirmGui.open(player, shop);
                 }
             } else {
                 ShopDetailGui.open(player, shop);   // 通常モード：閲覧専用

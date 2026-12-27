@@ -28,6 +28,8 @@ public class ShopListGui {
     public static final int SLOT_SORT = 46;
     public static final int SLOT_SEARCH = 51;
     public static final int SLOT_FILTER = 48;
+    public static final int SLOT_CATEGORY = 50;
+    public static final int SLOT_TRASH = 52;
     public static final int SLOT_NEXT_PAGE = 53;
 
     // 商品表示エリア（9〜35 = 27個）
@@ -56,6 +58,19 @@ public class ShopListGui {
         currentPage.put(p.getUniqueId(), 0);
     }
 
+    private static final Map<UUID, String> categoryFilter = new java.util.concurrent.ConcurrentHashMap<>();
+    public static void cycleCategory(Player p) {
+        List<String> list = categories();
+        String current = categoryFilter.getOrDefault(p.getUniqueId(), "");
+        int next = list.indexOf(current) + 1;
+        if (next < list.size()) categoryFilter.put(p.getUniqueId(), list.get(next));
+        else categoryFilter.remove(p.getUniqueId());
+        currentPage.put(p.getUniqueId(), 0);
+    }
+    private static List<String> categories() {
+        return jp.matatabi.torismpshop.ToriSmpShop.getInstance().getConfig().getStringList("categories");
+    }
+
     public static boolean isWaitingSearch(Player p) { return waitingSearch.contains(p.getUniqueId()); }
     public static void startSearch(Player p) { waitingSearch.add(p.getUniqueId()); }
     public static void stopSearch(Player p) { waitingSearch.remove(p.getUniqueId()); }
@@ -73,6 +88,8 @@ public class ShopListGui {
         List<ShopData> list = ShopStorage.getAll();
         int filter = filterMode.getOrDefault(p.getUniqueId(), 0);
         if (filter != 0) list.removeIf(sd -> sd.isEnabled() != (filter == 1));
+        String cat = categoryFilter.get(p.getUniqueId());
+        if (cat != null) list.removeIf(sd -> !sd.getCategory().equals(cat));
         String q = searchQuery.get(p.getUniqueId());
         if (q != null) {
             String lq = q.toLowerCase(Locale.ROOT);
@@ -88,6 +105,7 @@ public class ShopListGui {
     }
 
     private static boolean matches(ShopData sd, String lq) {
+        if (sd.getName().toLowerCase(Locale.ROOT).contains(lq)) return true;
         if (sd.getOwnerName().toLowerCase(Locale.ROOT).contains(lq) || sd.getId().toLowerCase(Locale.ROOT).startsWith(lq)) return true;
         List<TradeItem> all = new ArrayList<>(sd.getPayItems());
         all.addAll(sd.getReceiveItems());
@@ -202,6 +220,13 @@ public class ShopListGui {
                 Component.text("状態: " + FILTER_NAMES[filter], NamedTextColor.AQUA),
                 List.of(Component.text("クリックで すべて → 有効 → 無効", NamedTextColor.GRAY))));
 
+        inv.setItem(SLOT_CATEGORY, createButton(Material.BOOKSHELF,
+                Component.text("カテゴリ: " + categoryFilter.getOrDefault(player.getUniqueId(), "すべて"), NamedTextColor.AQUA),
+                List.of(Component.text("クリックで切り替え", NamedTextColor.GRAY))));
+        inv.setItem(SLOT_TRASH, createButton(Material.CAULDRON,
+                Component.text("♻ ごみ箱", NamedTextColor.AQUA),
+                List.of(Component.text("削除した取引を復元", NamedTextColor.GRAY))));
+
         // 🏠 メインGUIに戻る
         inv.setItem(SLOT_HOME, createButton(
                 Material.OAK_DOOR,
@@ -240,7 +265,7 @@ public class ShopListGui {
         String shortId = shop.getId().substring(0, 8);
         meta.displayName(Component.text(shop.isEnabled() ? "【有効】 " : "【無効】 ",
                         shop.isEnabled() ? NamedTextColor.GREEN : NamedTextColor.RED)
-                .append(Component.text("取引 #" + shortId, NamedTextColor.YELLOW))
+                .append(Component.text(shop.label(), NamedTextColor.YELLOW))
                 .decoration(TextDecoration.ITALIC, false));
 
         // Lore組み立て
@@ -270,6 +295,10 @@ public class ShopListGui {
         if (shop.effectiveLimit() > 0 || shop.effectiveCooldown() > 0) {
             lore.add(Component.text("制限: 1人" + (shop.effectiveLimit() > 0 ? shop.effectiveLimit() + "回" : "無制限")
                     + " / CD " + shop.effectiveCooldown() + "秒", NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        }
+
+        if (!shop.getCategory().isEmpty()) {
+            lore.add(Component.text("カテゴリ: " + shop.getCategory(), NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         }
 
         // 出品者
@@ -368,6 +397,7 @@ public class ShopListGui {
         slotToShopId.remove(uuid);
         sortMode.remove(uuid);
         filterMode.remove(uuid);
+        categoryFilter.remove(uuid);
         searchQuery.remove(uuid);
         waitingSearch.remove(uuid);
     }

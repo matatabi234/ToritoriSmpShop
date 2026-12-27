@@ -45,11 +45,12 @@ final class Icons {
         for (TradeItem t : shop.getPayItems()) lore.add("§f  ・" + label(t));
         lore.add("§a受取:");
         for (TradeItem t : shop.getReceiveItems()) lore.add("§f  ・" + label(t));
+        if (!shop.getCategory().isEmpty()) lore.add("§7カテゴリ: §f" + shop.getCategory());
         lore.add("§7出品者: §f" + shop.getOwnerName());
         lore.add("");
         for (String f : footer) lore.add(f);
         Material mat = shop.getReceiveItems().isEmpty() ? Material.BARRIER : shop.getReceiveItems().get(0).getMaterial();
-        return of(mat, (shop.isEnabled() ? "§a【有効】" : "§c【無効】") + " §e取引 #" + shop.getId().substring(0, 8),
+        return of(mat, (shop.isEnabled() ? "§a【有効】" : "§c【無効】") + " §e" + shop.label(),
                 lore.toArray(new String[0]));
     }
 

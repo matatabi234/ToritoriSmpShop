@@ -90,3 +90,6 @@ permissions:
   torismpshop.torishop.admin.debug:
     description: デバッグ表示（/torishop showdebugs）
     default: op
+  torismpshop.torishop.admin.lockdown:
+    description: 緊急停止（OPでも自動では付かない。権限プラグインで個別に付与する）
+    default: false

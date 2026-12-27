@@ -25,7 +25,8 @@ public final class BindStore {
         entities.clear();
         blocks.clear();
         if (!file.exists()) return;
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration cfg = jp.matatabi.torismpshop.util.SafeYaml.load(file);
+        if (cfg == null) return;
         for (String s : cfg.getStringList("entities")) {
             int i = s.lastIndexOf('=');
             if (i < 0) continue;

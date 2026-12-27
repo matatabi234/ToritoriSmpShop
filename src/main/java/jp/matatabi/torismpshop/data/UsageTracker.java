@@ -22,7 +22,8 @@ public final class UsageTracker {
         file = new File(plugin.getDataFolder(), "usage.yml");
         data.clear();
         if (!file.exists()) return;
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration cfg = jp.matatabi.torismpshop.util.SafeYaml.load(file);
+        if (cfg == null) return;
         ConfigurationSection root = cfg.getConfigurationSection("usage");
         if (root == null) return;
         for (String shopId : root.getKeys(false)) {
