@@ -20,7 +20,7 @@ import java.util.Map;
 
 public class ItemSelectGui {
 
-    public static final Component TITLE_PREFIX = Component.text("アイテム選択", NamedTextColor.GOLD);
+    public static final Component TITLE_PREFIX = Component.text("アイテム選択", NamedTextColor.DARK_BLUE);
 
     // 1ページに表示するアイテム数
     public static final int ITEMS_PER_PAGE = 45;
@@ -103,9 +103,9 @@ public class ItemSelectGui {
         // 🌅 タイトル：検索中は表示変更
         Component title;
         if (query != null && !query.isEmpty()) {
-            title = Component.text("アイテム選択 🔍\"" + query + "\" [" + (page + 1) + "/" + totalPages + "]", NamedTextColor.GOLD);
+            title = Component.text("アイテム選択 🔍\"" + query + "\" [" + (page + 1) + "/" + totalPages + "]", NamedTextColor.DARK_BLUE);
         } else {
-            title = Component.text("アイテム選択 [" + (page + 1) + "/" + totalPages + "]", NamedTextColor.GOLD);
+            title = Component.text("アイテム選択 [" + (page + 1) + "/" + totalPages + "]", NamedTextColor.DARK_BLUE);
         }
         Inventory inv = GuiHolder.create(54, title);
 
@@ -185,7 +185,7 @@ public class ItemSelectGui {
      */
     public static int getCurrentPage(Player player) {
         int result = currentPage.getOrDefault(player.getUniqueId(), 0);
-        player.sendMessage("§d[Debug/get] 取得したページ: " + result + " (map size: " + currentPage.size() + ")");
+        jp.matatabi.torismpshop.util.DebugLog.send(player, "アイテム選択の取得ページ: " + result + " (map size: " + currentPage.size() + ")");
         return currentPage.getOrDefault(player.getUniqueId(), 0);
     }
 

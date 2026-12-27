@@ -21,12 +21,15 @@ public class NewItemGui {
     public static final int SLOT_PAY = 11;      // 💰 支払い設定
     public static final int SLOT_RECEIVE = 13;  // 🎁 受取設定
     public static final int SLOT_CONFIRM = 15;  // ✅ 決定
+    public static final int SLOT_BACK = 22;     // ⬅ 戻る
+    //  // ✅ 決定
 
     /**
      * 新規作成GUIを開く
      */
     public static void open(Player player) {
-        Component title = Component.text("新規作成", NamedTextColor.GOLD);
+        boolean editing = NewItemSession.getEditingShopId(player) != null;
+        Component title = Component.text(editing ? "取引の編集" : "新規作成", NamedTextColor.DARK_BLUE);
         Inventory inv = GuiHolder.create(27, title);
 
         // ===== セッションからリスト取得 =====
@@ -94,6 +97,12 @@ public class NewItemGui {
                     Component.text("両方設定してね", NamedTextColor.GRAY)
             ));
         }
+
+        inv.setItem(SLOT_BACK, createButton(
+                Material.OAK_DOOR,
+                Component.text("⬅ 戻る", NamedTextColor.YELLOW),
+                Component.text(editing ? "保存せずに取引一覧へ" : "保存せずにメインへ", NamedTextColor.GRAY)
+        ));
 
         player.openInventory(inv);
     }

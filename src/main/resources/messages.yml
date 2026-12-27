@@ -1,0 +1,73 @@
+# ===== 取引時のメッセージ =====
+# enabled: false にすると、その行は表示しません
+# text: 色は & で指定（例: &a=緑 &6=金 &7=灰 &l=太字 / 好きな色は &#ff8800 の形）
+# 変更後は /torishop reload で反映されます
+
+# --- 取引成立 ---
+success:
+  enabled: true
+  text: "&a&l✅ 取引成立！"
+pay:                    # {money}
+  enabled: true
+  text: "&7支払い: &6-{money}"
+receive:                # {money}
+  enabled: true
+  text: "&7受け取り: &6+{money}"
+owner:                  # {owner}
+  enabled: true
+  text: "&7{owner} &7さんの取引を利用したよ🤝"
+success-sound:          # name はサウンドID（例: entity.player.levelup）
+  enabled: true
+  name: "entity.villager.yes"
+  volume: 1.0
+  pitch: 1.2
+
+# --- 取引できないとき ---
+cancel:
+  enabled: true
+  text: "&7取引をキャンセルしたよ"
+not-found:
+  enabled: true
+  text: "&cこの取引はもう存在しないよ💦"
+disabled:
+  enabled: true
+  text: "&cこの取引は今は停止中だよ💦"
+limit-reached:          # {limit}
+  enabled: true
+  text: "&cこの取引は1人 {limit} 回までだよ（もう上限に達したよ）"
+cooldown:               # {seconds}
+  enabled: true
+  text: "&cクールダウン中だよ。あと {seconds} 秒待ってね"
+changed:
+  enabled: true
+  text: "&e⚠ 取引の内容が変更されたよ！新しい内容を確認してから、もう一度押してね"
+self-trade:
+  enabled: true
+  text: "&c自分の取引は実行できないよ〜🙈 (設定で許可すればOK)"
+no-vault:
+  enabled: true
+  text: "&c&l✖ 経済プラグイン(Vault)が見つからないから、お金の取引はできないよ💦"
+no-money:
+  enabled: true
+  text: "&c&l✖ お金が足りないよ！"
+need-money:             # {money}
+  enabled: true
+  text: "&7必要: &6{money}"
+no-item:
+  enabled: true
+  text: "&c&l✖ 必要な条件を満たすアイテムが足りないよ！"
+need-item:              # {item} {amount} {missing}
+  enabled: true
+  text: "&7必要: &f{item} x {amount} &7(&c不足 {missing}個&7)"
+no-space:
+  enabled: true
+  text: "&c&l✖ インベントリに空きがないよ！"
+no-space-hint:
+  enabled: true
+  text: "&7いらないアイテムを片付けてから、もう一度どうぞ〜"
+withdraw-failed:
+  enabled: true
+  text: "&c&l✖ お金の支払いに失敗したよ💦 もう一度試してね"
+deposit-failed:
+  enabled: true
+  text: "&c&l✖ お金の受け取りに失敗したよ💦 取引は取り消したよ"

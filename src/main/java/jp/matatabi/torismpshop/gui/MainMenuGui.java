@@ -14,7 +14,7 @@ import java.util.List;
 public class MainMenuGui {
 
     // GUIのタイトル（クリック判定にも使う）
-    public static final Component TITLE = Component.text("ToriSmpShop 管理画面", NamedTextColor.GOLD);
+    public static final Component TITLE = Component.text("ToriSmpShop 管理画面", NamedTextColor.DARK_BLUE);
 
     /**
      * メインメニューを開く

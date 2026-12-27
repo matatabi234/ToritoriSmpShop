@@ -66,7 +66,7 @@ public class BindGui {
         currentPage.put(player.getUniqueId(), page);
 
         // ===== インベントリ作成 =====
-        String title = "§d🔗 Bind対象を選ぼう §7[" + (page + 1) + "/" + totalPages + "]";
+        String title = "§5🔗 Bind対象を選ぼう §8[" + (page + 1) + "/" + totalPages + "]";
         Inventory inv = GuiHolder.create(54, Component.text(title));
 
         // ===== 区切りガラス（0-8 と 36-44） =====
@@ -164,7 +164,7 @@ public class BindGui {
         lore.add(Component.text("💰 支払い:", NamedTextColor.GOLD)
                 .decoration(TextDecoration.ITALIC, false));
         for (TradeItem t : shop.getPayItems()) {
-            lore.add(Component.text("  ・" + t.getMaterial().name() + " x" + t.getAmount(),
+            lore.add(Component.text("  ・" + Icons.label(t),
                     NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         }
 
@@ -172,7 +172,7 @@ public class BindGui {
         lore.add(Component.text("🎁 受取:", NamedTextColor.GREEN)
                 .decoration(TextDecoration.ITALIC, false));
         for (TradeItem t : shop.getReceiveItems()) {
-            lore.add(Component.text("  ・" + t.getMaterial().name() + " x" + t.getAmount(),
+            lore.add(Component.text("  ・" + Icons.label(t),
                     NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         }
 

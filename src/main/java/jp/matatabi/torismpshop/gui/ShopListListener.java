@@ -63,6 +63,33 @@ public class ShopListListener implements Listener {
             return;
         }
 
+        // ===== ↕ 並べ替え =====
+        if (slot == ShopListGui.SLOT_SORT) {
+            ShopListGui.cycleSort(player);
+            ShopListGui.openPage(player, 0);
+            return;
+        }
+
+        // ===== 状態の絞り込み =====
+        if (slot == ShopListGui.SLOT_FILTER) {
+            ShopListGui.cycleFilter(player);
+            ShopListGui.openPage(player, 0);
+            return;
+        }
+
+        // ===== 🔍 検索 =====
+        if (slot == ShopListGui.SLOT_SEARCH) {
+            if (event.getClick() == ClickType.RIGHT) {
+                ShopListGui.setSearch(player, null);
+                ShopListGui.openPage(player, 0);
+            } else {
+                ShopListGui.startSearch(player);
+                player.closeInventory();
+                player.sendMessage("§a🔍 検索ワードをチャットに入力してね（出品者名・アイテム名・IDの先頭）。キャンセルは cancel");
+            }
+            return;
+        }
+
         // ===== 🏠 メインGUIへ戻る =====
         if (slot == ShopListGui.SLOT_HOME) {
             ShopListGui.clearSession(player);
@@ -79,6 +106,14 @@ public class ShopListListener implements Listener {
             if (shop == null) {
                 player.sendMessage("§cその商品はもう存在しないみたい💦");
                 ShopListGui.openPage(player, ShopListGui.getCurrentPage(player));
+                return;
+            }
+
+            // ⚙ 設定: Shift+右（どちらのモードでも）/ 通常モードの右クリック
+            if (event.getClick() == ClickType.SHIFT_RIGHT
+                    || (!ShopListGui.isEditMode(player) && event.getClick() == ClickType.RIGHT)) {
+                if (shop.canManage(player)) ShopSettingsGui.open(player, shop);
+                else player.sendMessage("§c他の人の取引は設定できないよ🙈");
                 return;
             }
 
@@ -115,10 +150,7 @@ public class ShopListListener implements Listener {
                     ShopListGui.openPage(player, ShopListGui.getCurrentPage(player));
                 }
             } else {
-                // 通常モード：詳細表示（読み取り専用モードで NewItemGui を再利用）
-                NewItemSession.loadFromShopData(player, shop);
-                player.sendMessage("§b🔍 商品詳細だよ〜🌅");
-                NewItemGui.open(player);
+                ShopDetailGui.open(player, shop);   // 通常モード：閲覧専用
             }
             return;
         }

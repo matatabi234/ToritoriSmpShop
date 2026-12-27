@@ -18,8 +18,8 @@ import java.util.List;
  */
 public class ItemAddGui {
 
-    public static final String TITLE_ADD = "§b➕ アイテム追加";
-    public static final String TITLE_EDIT = "§b✏️ アイテム編集";
+    public static final String TITLE_ADD = "§1➕ アイテム追加";
+    public static final String TITLE_EDIT = "§1✏️ アイテム編集";
 
 
     // スロット定数

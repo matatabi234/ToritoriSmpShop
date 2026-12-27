@@ -15,7 +15,7 @@ import java.util.List;
 /** ➕ 追加するのは「アイテム」か「お金」かを選ぶGUI */
 public class TypeSelectGui {
 
-    public static final String TITLE = "§b➕ 追加する種類を選ぼう";
+    public static final String TITLE = "§1➕ 追加する種類を選ぼう";
 
     public static final int SLOT_ITEM = 11;
     public static final int SLOT_MONEY = 15;

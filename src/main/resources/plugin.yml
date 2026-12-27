@@ -4,18 +4,30 @@ main: jp.matatabi.torismpshop.ToriSmpShop
 api-version: '1.21.8'
 # 🌾 Folia 対応（Paper でもそのまま動く）
 folia-supported: true
-# ブートストラップクラスの指定（必要に応じて）
-bootstrapper: jp.matatabi.torismpshop.ToriSmpShopBootstrap
-# ロダークラスの指定（外部ライブラリを動的に読み込む場合）
-loader: jp.matatabi.torismpshop.ToriSmpShopLoader
-
 # 💰 お金の取引で Vault を使う（無くても起動はする）
-dependencies:
-  server:
-    Vault:
-      load: BEFORE
-      required: false
-      join-classpath: true
+softdepend: [Vault]
+
+commands:
+  torishop:
+    description: 取引ショップの管理コマンド
+    aliases: [tshop]
+  tgui:
+    description: 管理画面を直接開く
+  tbind:
+    description: ショップの紐付け
+  tunbind:
+    description: ショップの紐付けを解除
+  tsettings:
+    description: プレイヤー設定を変更
+    aliases: [tset]
+  toffline:
+    description: オフラインプレイヤー設定を変更
+    aliases: [toff]
+  treload:
+    description: ショップ設定をリロード
+    aliases: [trl]
+  topen:
+    description: 取引画面を指定プレイヤーに開く（NPC用・要権限）
 
 permissions:
   torismpshop.*:
@@ -39,6 +51,7 @@ permissions:
       torismpshop.torishop.admin.reload: true
       torismpshop.torishop.admin.manageall: true
       torismpshop.torishop.admin.open: true
+      torismpshop.torishop.admin.debug: true
       torismpshop.torishop.admin.settings.*: true
   torismpshop.torishop.admin.settings.*:
     description: 設定変更コマンドの全権限
@@ -73,4 +86,7 @@ permissions:
     default: op
   torismpshop.torishop.admin.open:
     description: /topen（NPCから取引画面を開く）の実行。一般プレイヤーには渡さず、NPCプラグインにコンソール実行させる
+    default: op
+  torismpshop.torishop.admin.debug:
+    description: デバッグ表示（/torishop showdebugs）
     default: op
