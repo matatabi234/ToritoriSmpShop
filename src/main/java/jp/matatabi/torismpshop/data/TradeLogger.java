@@ -48,6 +48,7 @@ public final class TradeLogger {
 
     /** config.yml の読み直し（/torishop reload からも呼ぶ） */
     public static void configure(Plugin plugin) {
+        jp.matatabi.torismpshop.util.ConfigUpdater.update(plugin, "config.yml");
         plugin.reloadConfig();
         enabled = plugin.getConfig().getBoolean("trade-log.enabled", true);
         keepDays = Math.max(0, plugin.getConfig().getInt("trade-log.keep-days", 30));
@@ -106,7 +107,7 @@ public final class TradeLogger {
 
     /** 保存期間を過ぎた圧縮ログを削除する */
     private static void purgeOld() {
-        if (keepDays <= 0) return;
+        if (keepDays <= 0 || jp.matatabi.torismpshop.util.ConfigUpdater.isConfigBroken()) return;
         File[] files = dir.listFiles((d, name) -> name.endsWith(".log.gz"));
         if (files == null) return;
         LocalDate limit = LocalDate.now().minusDays(keepDays);

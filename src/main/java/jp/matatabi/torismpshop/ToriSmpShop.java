@@ -25,7 +25,8 @@ public final class ToriSmpShop extends JavaPlugin {
         ShopStorage.initialize(this);
         BindStore.init(this);
         UsageTracker.init(this);
-        saveDefaultConfig();
+        jp.matatabi.torismpshop.util.ConfigUpdater.update(this, "config.yml");
+        reloadConfig();
         Messages.load(this);
         TradeLogger.init(this);
         Lockdown.init(this);

@@ -16,7 +16,12 @@ public final class Lockdown {
 
     public static void init(Plugin plugin) {
         file = new File(plugin.getDataFolder(), "state.yml");
-        YamlConfiguration cfg = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration cfg = jp.matatabi.torismpshop.util.SafeYaml.load(file);
+        if (cfg == null) {   // 状態が分からないときは安全側（停止）にする
+            active = true;
+            reason = "state.yml が読めません";
+            return;
+        }
         active = cfg.getBoolean("lockdown.active", false);
         reason = cfg.getString("lockdown.reason", "");
     }

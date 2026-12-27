@@ -177,8 +177,8 @@ public class ShopData {
         long createdAt = section.getLong("created_at");
 
         // 💡 リストとして取得するだけで、TradeItem型として自動復元されます
-        List<TradeItem> payItems = (List<TradeItem>) section.getList("pay", new ArrayList<>());
-        List<TradeItem> receiveItems = (List<TradeItem>) section.getList("receive", new ArrayList<>());
+        List<TradeItem> payItems = readItems(section.getList("pay", new ArrayList<>()));
+        List<TradeItem> receiveItems = readItems(section.getList("receive", new ArrayList<>()));
 
         Map<String, Object> extra = new HashMap<>();
         for (String k : new String[]{"name", "category", "enabled", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
@@ -228,5 +228,50 @@ public class ShopData {
         if (receiveItems == null) receiveItems = new ArrayList<>();
 
         return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), map);
+    }
+
+    /** 旧形式（material / amount の一覧）も今の TradeItem に直して読む。読めない要素があれば例外 */
+    private static List<TradeItem> readItems(List<?> raw) {
+        List<TradeItem> out = new ArrayList<>();
+        for (Object o : raw) {
+            if (o instanceof TradeItem t && (t.isMoney() || t.getItemStack() != null)) {
+                out.add(t);
+            } else if (o instanceof Map<?, ?> m && m.get("material") != null) {
+                out.add(fromLegacy(m));
+            } else {
+                throw new IllegalArgumentException("読めない取引アイテムがあるよ: " + o);
+            }
+        }
+        return out;
+    }
+
+    private static TradeItem fromLegacy(Map<?, ?> m) {
+        org.bukkit.Material material = org.bukkit.Material.matchMaterial(String.valueOf(m.get("material")));
+        if (material == null) throw new IllegalArgumentException("知らない素材: " + m.get("material"));
+        // 名前・タグの条件は今の判定に無いので、緩い条件で読み込まずに止める
+        if (Boolean.TRUE.equals(m.get("checkCustomName")) || Boolean.TRUE.equals(m.get("checkTag"))) {
+            throw new IllegalArgumentException("名前/タグ条件つきの古い取引は作り直してね: " + m);
+        }
+        org.bukkit.inventory.ItemStack item = new org.bukkit.inventory.ItemStack(material);
+        if (m.get("requiredEnchants") instanceof Map<?, ?> enchants) {
+            var meta = item.getItemMeta();
+            for (Map.Entry<?, ?> e : enchants.entrySet()) {
+                var key = org.bukkit.NamespacedKey.fromString(String.valueOf(e.getKey()));
+                org.bukkit.enchantments.Enchantment enchant =
+                        key == null ? null : org.bukkit.Registry.ENCHANTMENT.get(key);
+                // 条件が落ちると安い物で取引できてしまうので、分からない場合は読み込まない
+                if (enchant == null || !(e.getValue() instanceof Number level)) {
+                    throw new IllegalArgumentException("知らないエンチャント: " + e.getKey());
+                }
+                if (meta instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta book) {
+                    book.addStoredEnchant(enchant, level.intValue(), true);
+                } else {
+                    meta.addEnchant(enchant, level.intValue(), true);
+                }
+            }
+            item.setItemMeta(meta);
+        }
+        int amount = m.get("amount") instanceof Number n ? n.intValue() : 1;
+        return new TradeItem(item, amount);
     }
 }

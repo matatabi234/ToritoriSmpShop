@@ -54,7 +54,8 @@ public class PlayerSettingsManager {
 
     public static void load() {
         if (!file.exists()) return;
-        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration config = jp.matatabi.torismpshop.util.SafeYaml.load(file);
+        if (config == null) return;
         for (String key : config.getKeys(false)) {
             try {
                 if (config.get(key) instanceof PlayerConfig pc) {

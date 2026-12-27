@@ -20,7 +20,7 @@ public final class Messages {
 
     public static void load(Plugin plugin) {
         File file = new File(plugin.getDataFolder(), "messages.yml");
-        if (!file.exists()) plugin.saveResource("messages.yml", false);
+        jp.matatabi.torismpshop.util.ConfigUpdater.update(plugin, "messages.yml");
         YamlConfiguration loaded = YamlConfiguration.loadConfiguration(file);
         // 書き忘れた項目は、jar 内の初期値を使う
         try (InputStream in = plugin.getResource("messages.yml")) {

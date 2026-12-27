@@ -142,7 +142,9 @@ public class ShopCommands implements TabExecutor {
                     TradeLogger.configure(ToriSmpShop.getInstance());
                     Messages.load(ToriSmpShop.getInstance());
                     BackupManager.configure(ToriSmpShop.getInstance());
-                    s.sendMessage("§aショップ設定とプレイヤー設定をリロードしたよ！");
+                    s.sendMessage(ShopStorage.isBlocked()
+                            ? "§cshops.yml が壊れていて読めないよ！コンソールを確認してね（保存は止めてるよ）"
+                            : "§aショップ設定とプレイヤー設定をリロードしたよ！");
                 } catch (Exception e) {
                     e.printStackTrace();
                     s.sendMessage("§cリロード中にエラーが発生したよ！コンソールを確認してね。");

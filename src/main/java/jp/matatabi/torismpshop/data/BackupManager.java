@@ -94,7 +94,8 @@ public final class BackupManager {
     }
 
     private static void prune(File dir) throws IOException {
-        if (keep <= 0) return;
+        // 壊れている間のバックアップで、正常な古いバックアップが押し出されないようにする
+        if (keep <= 0 || jp.matatabi.torismpshop.util.ConfigUpdater.isConfigBroken() || ShopStorage.isBlocked()) return;
         File[] files = dir.listFiles((d, n) -> n.matches("\\d{4}-\\d{2}-\\d{2}_.*\\.zip"));
         if (files == null || files.length <= keep) return;
         Arrays.sort(files, java.util.Comparator.comparingLong(File::lastModified));
