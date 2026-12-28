@@ -40,25 +40,28 @@ public final class UsageTracker {
         }
     }
 
-    /** 取引できないときは {メッセージキー, 置換文字, 値}、OKなら null */
-    public static String[] check(ShopData shop, UUID player) {
+    /** times 回取引できないときは {メッセージキー, 置換文字, 値}、OKなら null */
+    public static String[] check(ShopData shop, UUID player, int times) {
         int limit = shop.effectiveLimit();
         int cooldown = shop.effectiveCooldown();
         if (limit <= 0 && cooldown <= 0) return null;
         long[] e = data.getOrDefault(shop.getId(), Map.of()).get(player);
-        if (e == null) return null;
-        if (limit > 0 && e[0] >= limit) return new String[]{"limit-reached", "{limit}", String.valueOf(limit)};
-        if (cooldown > 0) {
+        long count = e == null ? 0 : e[0];
+        if (limit > 0 && count >= limit) return new String[]{"limit-reached", "{limit}", String.valueOf(limit)};
+        if (limit > 0 && count + times > limit) {
+            return new String[]{"limit-remaining", "{remaining}", String.valueOf(limit - count)};
+        }
+        if (cooldown > 0 && e != null) {
             long left = cooldown * 1000L - (System.currentTimeMillis() - e[1]);
             if (left > 0) return new String[]{"cooldown", "{seconds}", String.valueOf((left + 999) / 1000)};
         }
         return null;
     }
 
-    public static synchronized void record(String shopId, UUID player) {
+    public static synchronized void record(String shopId, UUID player, int times) {
         long[] e = data.computeIfAbsent(shopId, k -> new ConcurrentHashMap<>())
                 .computeIfAbsent(player, k -> new long[]{0, 0});
-        e[0]++;
+        e[0] += times;
         e[1] = System.currentTimeMillis();
         save();
     }

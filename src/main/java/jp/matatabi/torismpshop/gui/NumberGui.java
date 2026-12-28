@@ -16,12 +16,17 @@ public final class NumberGui {
 
     public static void open(Player player, String title, String unit, int[] steps, int value,
                             IntConsumer onConfirm, Runnable onCancel) {
+        open(player, title, unit, steps, value, "§70 にすると OFF になるよ", onConfirm, onCancel);
+    }
+
+    public static void open(Player player, String title, String unit, int[] steps, int value, String hint,
+                            IntConsumer onConfirm, Runnable onCancel) {
         Inventory inv = GuiHolder.create(45, Component.text(title), e -> {
             int slot = e.getRawSlot();
             if (slot >= 10 && slot < 10 + steps.length) {
-                open(player, title, unit, steps, clamp((long) value + steps[slot - 10]), onConfirm, onCancel);
+                open(player, title, unit, steps, clamp((long) value + steps[slot - 10]), hint, onConfirm, onCancel);
             } else if (slot >= 19 && slot < 19 + steps.length) {
-                open(player, title, unit, steps, clamp((long) value - steps[slot - 19]), onConfirm, onCancel);
+                open(player, title, unit, steps, clamp((long) value - steps[slot - 19]), hint, onConfirm, onCancel);
             } else if (slot == 29) {
                 ChatPrompt.ask(player, "§e数字をチャットで入力してね（例: 10 / 1k）", input -> {
                     int next = value;
@@ -32,10 +37,10 @@ public final class NumberGui {
                             player.sendMessage("§c❌ " + ex.getMessage());
                         }
                     }
-                    open(player, title, unit, steps, next, onConfirm, onCancel);
+                    open(player, title, unit, steps, next, hint, onConfirm, onCancel);
                 });
             } else if (slot == 33) {
-                open(player, title, unit, steps, 0, onConfirm, onCancel);
+                open(player, title, unit, steps, 0, hint, onConfirm, onCancel);
             } else if (slot == 38) {
                 onCancel.run();
             } else if (slot == 42) {
@@ -43,7 +48,7 @@ public final class NumberGui {
             }
         });
         Icons.fill(inv);
-        inv.setItem(4, Icons.of(Material.GOLD_INGOT, "§6§l現在: " + value + " " + unit, "§70 にすると OFF になるよ"));
+        inv.setItem(4, Icons.of(Material.GOLD_INGOT, "§6§l現在: " + value + " " + unit, hint));
         for (int i = 0; i < steps.length; i++) {
             inv.setItem(10 + i, Icons.of(Material.LIME_STAINED_GLASS_PANE, "§a§l+" + steps[i]));
             inv.setItem(19 + i, Icons.of(Material.RED_STAINED_GLASS_PANE, "§c§l-" + steps[i]));

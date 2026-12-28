@@ -22,6 +22,9 @@ public final class ShopSettingsGui {
                 case 11 -> change(player, id, s -> s.setEnabled(!s.isEnabled()));
                 case 13 -> change(player, id, s -> s.setLimitOn(!s.isLimitOn()));
                 case 15 -> change(player, id, s -> s.setCooldownOn(!s.isCooldownOn()));
+                case 20 -> change(player, id, s -> s.setBulk(!s.isBulk()));
+                case 42 -> change(player, id, s -> s.setConfirm(!s.isConfirm()));
+                case 38 -> duplicate(player, id);
                 case 22 -> editNumber(player, id, true);
                 case 24 -> editNumber(player, id, false);
                 case 31 -> {
@@ -51,6 +54,9 @@ public final class ShopSettingsGui {
         inv.setItem(11, toggle(shop.isEnabled(), "取引の状態", "有効", "無効"));
         inv.setItem(13, toggle(shop.isLimitOn(), "回数制限", "ON", "OFF"));
         inv.setItem(15, toggle(shop.isCooldownOn(), "クールダウン", "ON", "OFF"));
+        inv.setItem(20, toggle(shop.isBulk(), "まとめて取引", "許可", "不許可"));
+        inv.setItem(42, toggle(shop.isConfirm(), "毎回の最終確認", "ON", "高額のみ"));
+        inv.setItem(38, Icons.of(Material.WRITABLE_BOOK, "§b📄 この取引を複製", "§7同じ内容を停止中の状態で作るよ"));
         inv.setItem(22, Icons.of(Material.PAPER, "§e回数: 1人 " + shop.getLimitPerPlayer() + " 回",
                 shop.isLimitOn() ? "§a適用中" : "§7今は OFF（設定すると ON になるよ）", "§e▶ クリックで変更"));
         inv.setItem(24, Icons.of(Material.CLOCK, "§eクールダウン: " + shop.getCooldownSec() + " 秒",
@@ -61,6 +67,19 @@ public final class ShopSettingsGui {
                 "§e▶ クリックで次のカテゴリへ", "§7種類は config.yml の categories で変更"));
         inv.setItem(40, Icons.of(Material.OAK_DOOR, "§e⬅ 取引一覧へ"));
         player.openInventory(inv);
+    }
+
+    private static void duplicate(Player player, String id) {
+        ShopData shop = manageable(player, id);
+        if (shop == null) return;
+        if (!player.hasPermission("torismpshop.torishop.admin.gui")) {
+            player.sendMessage("§c取引を作る権限がないよ💦");
+            return;
+        }
+        ShopData copy = shop.duplicate(player);
+        ShopStorage.save(copy);
+        player.sendMessage("§a📄 複製したよ！今は停止中だから、内容を確認してから有効にしてね");
+        open(player, copy);
     }
 
     /** なし → 1番目 → … → 最後 → なし */

@@ -76,3 +76,11 @@ deposit-failed:
 lockdown:               # {reason}
   enabled: true
   text: "&c🚨 今はすべての取引を停止しているよ（{reason}）"
+
+# --- まとめて取引 ---
+bulk-done:              # {times}
+  enabled: true
+  text: "&7まとめて {times} 回分だよ"
+limit-remaining:        # {remaining}
+  enabled: true
+  text: "&cこの取引はあと {remaining} 回までだよ"
