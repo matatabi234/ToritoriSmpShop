@@ -52,6 +52,10 @@ public record TradePlan(List<String[]> problems, ItemStack[] result, BigDecimal 
         }
         if (period > 0) return fail(pay, receive, msg("ended"));
         if (!shop.getRules().allowed(player)) return fail(pay, receive, msg("no-permission"));
+        if (!shop.getRules().commands.isEmpty()
+                && !jp.matatabi.torismpshop.data.CommandRewards.isSafeName(player.getName())) {
+            return fail(pay, receive, msg("command-invalid-name"));
+        }
         if (times < 1 || (times > 1 && !shop.isBulk())) return fail(pay, receive, msg("changed"));
         String[] blocked = UsageTracker.check(shop, player.getUniqueId(), times);
         if (blocked != null) return fail(pay, receive, blocked);

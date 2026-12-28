@@ -62,6 +62,7 @@ public final class TradeLogger {
                 + " | shop=" + shop.getId() + " owner=" + shop.getOwnerName()
                 + (times > 1 ? " times=" + times : "")
                 + (discount > 0 ? " discount=" + discount + "%" : "")
+                + (shop.getRules().commands.isEmpty() ? "" : " commands=" + shop.getRules().commands)
                 + " | pay: " + describe(shop.getPayItems())
                 + " | receive: " + describe(shop.getReceiveItems());
         AsyncWriter.submit(() -> append(line));

@@ -101,3 +101,6 @@ ended:
 no-permission:
   enabled: true
   text: "&cこの取引を使う権限がないよ💦"
+command-invalid-name:
+  enabled: true
+  text: "&cこの名前ではコマンド特典つきの取引を使えないよ💦"

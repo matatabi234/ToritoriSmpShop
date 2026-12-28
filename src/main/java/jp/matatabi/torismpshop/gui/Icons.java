@@ -51,6 +51,8 @@ final class Icons {
         if (rules.startAt > 0) lore.add("§7開始: §f" + jp.matatabi.torismpshop.data.TradeRules.format(rules.startAt));
         if (rules.endAt > 0) lore.add("§7終了: §f" + jp.matatabi.torismpshop.data.TradeRules.format(rules.endAt));
         if (!rules.requiredPerm.isEmpty()) lore.add("§7必要な権限: §f" + rules.requiredPerm);
+        if (rules.randomHours > 0) lore.add("§dランダム変動: " + rules.randomHours + " 時間ごと");
+        if (!rules.commands.isEmpty()) lore.add("§bコマンド特典: " + rules.commands.size() + " 件");
         lore.add("§7出品者: §f" + shop.getOwnerName());
         lore.add("");
         for (String f : footer) lore.add(f);

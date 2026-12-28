@@ -31,6 +31,74 @@ public class ShopData {
     private TradeRules rules = new TradeRules();
     public TradeRules getRules() { return rules; }
 
+    private long nextChange;   // ランダム変動の次の切り替え（current() の結果だけ持つ）
+    public long getNextChange() { return nextChange; }
+
+    /**
+     * 今の時間帯の内容。ランダム変動が無ければ自分自身。
+     * 抽選は ID と時間帯から決まるので、再起動しても同じ内容になる。返したものは保存しないこと。
+     */
+    public ShopData current() {
+        int hours = rules.randomHours;
+        if (hours <= 0) return this;
+        long start = rules.windowStart(System.currentTimeMillis(), hours);
+        java.util.SplittableRandom random = new java.util.SplittableRandom(
+                (((long) id.hashCode()) << 32) ^ (start / 1000L) ^ (rules.randomSalt * 0x9E3779B97F4A7C15L));
+        ShopData view = new ShopData(id, ownerName, ownerUuid, createdAt,
+                vary(payItems, rules.payPick, rules.payRange, random),
+                vary(receiveItems, rules.receivePick, rules.receiveRange, random)).copySettingsFrom(this);
+        view.rules.randomHours = 0;
+        view.nextChange = start + hours * 3_600_000L;
+        int[] limit = range(rules.limitRange);
+        if (limit != null) {
+            view.limitPerPlayer = random.nextInt(limit[0], limit[1] + 1);
+            view.limitOn = true;
+        }
+        int[] stock = range(rules.stockRange);
+        if (stock != null) {
+            view.rules.stock = random.nextInt(stock[0], stock[1] + 1);
+            view.rules.stockOn = true;
+        }
+        return view;
+    }
+
+    private static int[] range(String text) {
+        try {
+            return TradeRules.parseRange(text);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private static List<TradeItem> vary(List<TradeItem> items, int pick, String percent, java.util.SplittableRandom random) {
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) order.add(i);
+        if (pick > 0 && pick < items.size()) {
+            for (int i = order.size() - 1; i > 0; i--) Collections.swap(order, i, random.nextInt(i + 1));
+            order = new ArrayList<>(order.subList(0, pick));
+            Collections.sort(order);
+        }
+        int[] pct = range(percent);
+        List<TradeItem> out = new ArrayList<>();
+        for (int i : order) {
+            TradeItem t = items.get(i);
+            if (pct == null) {
+                out.add(t);
+                continue;
+            }
+            int rate = random.nextInt(pct[0], pct[1] + 1);
+            if (t.isMoney()) {
+                java.math.BigDecimal money = t.getMoney().multiply(java.math.BigDecimal.valueOf(rate))
+                        .divide(java.math.BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP);
+                out.add(TradeItem.money(money.max(new java.math.BigDecimal("0.01"))));
+            } else {
+                long amount = Math.max(1, Math.round(t.getAmount() * (rate / 100.0)));
+                out.add(new TradeItem(t.getItemStack(), (int) Math.min(Integer.MAX_VALUE, amount)));
+            }
+        }
+        return out;
+    }
+
     private String name = "";
     private String category = "";
 
@@ -168,6 +236,8 @@ public class ShopData {
 
     /** 自分の取引 or manageall 権限があれば編集・削除できる */
     public boolean canManage(Player player) {
+        // コマンド付きの取引は、コマンドを設定できる人以外は編集・削除もできない
+        if (!rules.commands.isEmpty() && !CommandRewards.canEdit(player)) return false;
         return ownerUuid.equals(player.getUniqueId()) || player.hasPermission(PERM_MANAGE_ALL);
     }
 
@@ -178,7 +248,8 @@ public class ShopData {
         sb.append("]R[");
         for (TradeItem t : receiveItems) sb.append(t.signature()).append(';');
         return sb.append(']').append(bulk ? "B" : "")
-                .append('|').append(rules.requiredPerm).append('|').append(rules.discounts).toString();
+                .append('|').append(rules.requiredPerm).append('|').append(rules.discounts)
+                .append('|').append(rules.commands).toString();
     }
 
     /**

@@ -61,7 +61,8 @@ public class TradeGui {
     }
 
     /** 取引ボタンを、今取引できるかどうかに合わせて描き直す */
-    public static void renderButtons(Inventory gui, Player player, ShopData shop) {
+    public static void renderButtons(Inventory gui, Player player, ShopData base) {
+        ShopData shop = base.current();
         if (!shop.isBulk()) {
             gui.setItem(SLOT_CONFIRM, tradeButton(player, shop, 1, "取引実行"));
             return;
@@ -93,6 +94,10 @@ public class TradeGui {
             if (shop.getRules().endAt > 0) {
                 lore.add(line("§7終了: §f" + jp.matatabi.torismpshop.data.TradeRules.format(shop.getRules().endAt)));
             }
+            if (!shop.getRules().commands.isEmpty()) lore.add(line("§b⭐ コマンド特典つき"));
+            if (shop.getNextChange() > 0) {
+                lore.add(line("§7内容の切り替え: §f" + jp.matatabi.torismpshop.data.TradeRules.format(shop.getNextChange())));
+            }
             if (plan.ok()) {
                 lore.add(line("§a今すぐ取引できるよ"));
                 lore.add(line("§e▶ クリックで実行"));
@@ -121,7 +126,8 @@ public class TradeGui {
     /**
      * 取引GUI を開く
      */
-    public static void open(Player player, ShopData shop) {
+    public static void open(Player player, ShopData base) {
+        ShopData shop = base.current();   // ランダム変動があれば今の内容
         if (jp.matatabi.torismpshop.data.Lockdown.isActive()) {
             jp.matatabi.torismpshop.data.Messages.send(player, "lockdown",
                     "{reason}", jp.matatabi.torismpshop.data.Lockdown.reason());
