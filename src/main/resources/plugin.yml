@@ -5,7 +5,7 @@ api-version: '1.21.8'
 # 🌾 Folia 対応（Paper でもそのまま動く）
 folia-supported: true
 # 💰 お金の取引で Vault を使う（無くても起動はする）
-softdepend: [Vault]
+softdepend: [Vault, LuckPerms]
 
 commands:
   torishop:
@@ -90,6 +90,12 @@ permissions:
   torismpshop.torishop.admin.debug:
     description: デバッグ表示（/torishop showdebugs）
     default: op
+  torismpshop.torishop.admin.command:
+    description: 取引のコマンド特典を設定する（OPに加えて、この権限の個別付与が必要）
+    default: false
+  torismpshop.torishop.admin.command.notify:
+    description: 危険なコマンドの通知を受け取る
+    default: false
   torismpshop.torishop.admin.lockdown:
     description: 緊急停止（OPでも自動では付かない。権限プラグインで個別に付与する）
     default: false

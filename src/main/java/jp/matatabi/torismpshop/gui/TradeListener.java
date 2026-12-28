@@ -98,6 +98,7 @@ public class TradeListener implements Listener {
             player.closeInventory();
             return;
         }
+        shop = shop.current();
         TradePlan plan = TradePlan.check(player, shop, times);
         if (plan.ok() && needsConfirm(shop, plan)) {
             openConfirm(player, shop, viewed, times, plan);
@@ -134,6 +135,7 @@ public class TradeListener implements Listener {
             if (!t.isMoney()) lore.add("§a受け取る: §f" + Icons.label(t) + (times > 1 ? " §7(×" + times + ")" : ""));
         }
         if (plan.receive().signum() > 0) lore.add("§a受け取る: §6" + MoneyUtil.format(plan.receive()));
+        if (!shop.getRules().commands.isEmpty()) lore.add("§b⭐ コマンド特典つき");
         inv.setItem(13, Icons.of(Material.PAPER, "§e§l" + shop.label(), lore.toArray(new String[0])));
         inv.setItem(11, Icons.of(Material.LIME_CONCRETE, "§a§l✅ この内容で取引する"));
         inv.setItem(15, Icons.of(Material.RED_CONCRETE, "§c§l❌ やめる"));
@@ -162,12 +164,13 @@ public class TradeListener implements Listener {
     }
 
     private void executeTrade(Player player, String shopId, String viewed, int times) {
-        ShopData shop = ShopStorage.getById(shopId);
-        if (shop == null) {
+        ShopData base = ShopStorage.getById(shopId);
+        if (base == null) {
             Messages.send(player, "not-found");
             player.closeInventory();
             return;
         }
+        ShopData shop = base.current();
 
         // ① 画面を開いたあとに編集されていないか
         if (viewed == null || !viewed.equals(shop.signature())) {
@@ -209,6 +212,8 @@ public class TradeListener implements Listener {
         // ===== 記録（ログ・利用回数）=====
         TradeLogger.log(player, shop, times, plan.discount());
         UsageTracker.record(shop, player.getUniqueId(), times);
+
+        jp.matatabi.torismpshop.data.CommandRewards.run(player, shop, times);
 
         // ===== 成功メッセージ =====
         Messages.send(player, "success");

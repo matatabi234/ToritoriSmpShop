@@ -9,13 +9,17 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /** 📏 取引ごとのルール（確認・在庫・定期リセット・期間・権限） */
 public final class TradeRules {
     public static final String[] KEYS = {"confirm_mode", "stock_on", "stock", "reset_target", "reset_hours",
-            "reset_base", "start_at", "end_at", "show_before", "show_after", "required_perm", "discounts"};
+            "reset_base", "start_at", "end_at", "show_before", "show_after", "required_perm", "discounts",
+            "random_hours", "random_salt", "pay_pick", "receive_pick", "pay_range", "receive_range",
+            "limit_range", "stock_range", "commands"};
 
     public String confirmMode = "off";     // off / high / on
     public boolean stockOn;                // サーバー全体の在庫を使うか
@@ -29,6 +33,33 @@ public final class TradeRules {
     public boolean showAfter;              // 終了後に内容を見せるか
     public String requiredPerm = "";       // 利用に必要な権限
     public String discounts = "";          // "権限:割引%,権限:割引%"
+
+    // ===== ランダム変動 =====
+    public int randomHours;                // 何時間ごとに抽選し直すか（0 = 使わない）
+    public int randomSalt;                 // 「今すぐ抽選し直す」で増やす
+    public int payPick;                    // 支払いから何種類を抽選するか（0 = 全部）
+    public int receivePick;
+    public String payRange = "";           // 個数・金額の倍率 "80-120"（%）
+    public String receiveRange = "";
+    public String limitRange = "";         // 回数制限 "1-5"
+    public String stockRange = "";         // 在庫 "10-50"
+
+    /** 取引成立時に実行するコマンド */
+    public List<String> commands = new ArrayList<>();
+
+    /** "80-120" や "5" を {最小, 最大} に。空なら null、おかしければ IllegalArgumentException */
+    public static int[] parseRange(String text) {
+        if (text.isEmpty()) return null;
+        String[] parts = text.replace("%", "").split("-", -1);
+        try {
+            int min = Integer.parseInt(parts[0].trim());
+            int max = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : min;
+            if (parts.length > 2 || min < 1 || max < min || max > 100000) throw new NumberFormatException();
+            return new int[]{min, max};
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("「最小-最大」の形で入力してね（例: 80-120）");
+        }
+    }
 
     public Map<String, Object> toMap() {
         Map<String, Object> m = new LinkedHashMap<>();
@@ -44,6 +75,15 @@ public final class TradeRules {
         m.put("show_after", showAfter);
         m.put("required_perm", requiredPerm);
         m.put("discounts", discounts);
+        m.put("random_hours", randomHours);
+        m.put("random_salt", randomSalt);
+        m.put("pay_pick", payPick);
+        m.put("receive_pick", receivePick);
+        m.put("pay_range", payRange);
+        m.put("receive_range", receiveRange);
+        m.put("limit_range", limitRange);
+        m.put("stock_range", stockRange);
+        m.put("commands", new ArrayList<>(commands));
         return m;
     }
 
@@ -62,6 +102,17 @@ public final class TradeRules {
         if (m.get("show_after") instanceof Boolean b) r.showAfter = b;
         if (m.get("required_perm") instanceof String s) r.requiredPerm = s;
         if (m.get("discounts") instanceof String s) r.discounts = s;
+        if (m.get("random_hours") instanceof Number n) r.randomHours = Math.max(0, n.intValue());
+        if (m.get("random_salt") instanceof Number n) r.randomSalt = n.intValue();
+        if (m.get("pay_pick") instanceof Number n) r.payPick = Math.max(0, n.intValue());
+        if (m.get("receive_pick") instanceof Number n) r.receivePick = Math.max(0, n.intValue());
+        if (m.get("pay_range") instanceof String s) r.payRange = s;
+        if (m.get("receive_range") instanceof String s) r.receiveRange = s;
+        if (m.get("limit_range") instanceof String s) r.limitRange = s;
+        if (m.get("stock_range") instanceof String s) r.stockRange = s;
+        if (m.get("commands") instanceof List<?> list) {
+            for (Object o : list) r.commands.add(String.valueOf(o));
+        }
         return r;
     }
 
@@ -92,9 +143,13 @@ public final class TradeRules {
 
     /** 今の区間が始まった時刻 */
     public long windowStart(long now) {
+        return windowStart(now, resetHours);
+    }
+
+    public long windowStart(long now, int hours) {
         long base = resetBase != 0 ? resetBase
                 : LocalDate.of(2000, 1, 1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
-        long length = resetHours * 3_600_000L;
+        long length = hours * 3_600_000L;
         return base + Math.floorDiv(now - base, length) * length;
     }
 

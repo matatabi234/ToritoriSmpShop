@@ -45,3 +45,30 @@ bulk:
 confirm:
   # 最終確認が「高額のみ」の取引で、支払い・受け取りがこれ以上なら確認画面を出す（0 = 出さない）
   money-threshold: 100000
+
+# ===== コマンド特典 =====
+command-reward:
+  # 危険なコマンドが追加されたら、通知権限を持つ人に知らせる
+  notify-on-add: true
+  # 危険なコマンドが実行されるたびに知らせる
+  notify-on-run: false
+  # 危険とみなすコマンド（@a @e @r を含むコマンドも危険扱い）
+  dangerous-commands:
+    - op
+    - deop
+    - stop
+    - restart
+    - reload
+    - ban
+    - ban-ip
+    - pardon
+    - kick
+    - kill
+    - whitelist
+    - execute
+    - sudo
+    - lp
+    - luckperms
+    - plugman
+    - plm
+    - gamemode

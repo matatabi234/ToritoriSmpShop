@@ -1,5 +1,6 @@
 package jp.matatabi.torismpshop.gui;
 
+import jp.matatabi.torismpshop.data.CommandRewards;
 import jp.matatabi.torismpshop.data.ShopData;
 import jp.matatabi.torismpshop.data.ShopStorage;
 import jp.matatabi.torismpshop.data.TradeRules;
@@ -16,8 +17,10 @@ import java.util.function.Consumer;
 public final class ShopSettingsGui {
     private ShopSettingsGui() {}
 
-    private static final String[] PAGES = {"基本", "取引ルール", "在庫とリセット", "期間と権限"};
-    private static final Material[] TAB_ICONS = {Material.NAME_TAG, Material.EMERALD, Material.CHEST, Material.CLOCK};
+    private static final String[] PAGES = {"基本", "取引ルール", "在庫とリセット", "期間と権限", "ランダム", "コマンド"};
+    private static final Material[] TAB_ICONS = {Material.NAME_TAG, Material.EMERALD, Material.CHEST, Material.CLOCK,
+            Material.ENDER_PEARL, Material.COMMAND_BLOCK};
+    private static final int[] COMMAND_SLOTS = {19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34};
     private static final int TAB_START = 36;
     private static final int SLOT_BACK = 44;
 
@@ -39,7 +42,9 @@ public final class ShopSettingsGui {
                     case 0 -> clickBasic(player, id, slot);
                     case 1 -> clickRules(player, id, slot);
                     case 2 -> clickStock(player, id, slot);
-                    default -> clickPeriod(player, id, slot);
+                    case 3 -> clickPeriod(player, id, slot);
+                    case 4 -> clickRandom(player, id, slot);
+                    default -> clickCommands(player, id, slot);
                 }
             }
         });
@@ -49,7 +54,9 @@ public final class ShopSettingsGui {
             case 0 -> drawBasic(inv, shop);
             case 1 -> drawRules(inv, shop);
             case 2 -> drawStock(inv, shop);
-            default -> drawPeriod(inv, shop);
+            case 3 -> drawPeriod(inv, shop);
+            case 4 -> drawRandom(inv, shop);
+            default -> drawCommands(inv, shop, player);
         }
         for (int i = 0; i < PAGES.length; i++) {
             inv.setItem(TAB_START + i, i == page
@@ -186,10 +193,10 @@ public final class ShopSettingsGui {
         inv.setItem(30, toggle(r.showAfter, "終了後に内容を", "見せる", "見せない"));
         inv.setItem(23, Icons.of(Material.TRIPWIRE_HOOK,
                 "§e必要な権限: " + (r.requiredPerm.isEmpty() ? "なし" : r.requiredPerm),
-                "§7例: group.vip", "§e▶ クリックで変更"));
+                "§e▶ クリックでグループを選ぶ"));
         inv.setItem(25, Icons.of(Material.GOLD_NUGGET,
                 "§e割引: " + (r.discounts.isEmpty() ? "なし" : r.discounts),
-                "§7お金の支払いだけ安くなるよ", "§7例: group.vip:10,group.mvp:20", "§e▶ クリックで変更"));
+                "§7お金の支払いだけ安くなるよ", "§e▶ クリックでグループを選ぶ"));
     }
 
     private static void clickPeriod(Player player, String id, int slot) {
@@ -214,17 +221,150 @@ public final class ShopSettingsGui {
             }
             case 28 -> change(player, id, 3, s -> s.getRules().showBefore = !s.getRules().showBefore);
             case 30 -> change(player, id, 3, s -> s.getRules().showAfter = !s.getRules().showAfter);
-            case 23 -> ask(player, id, 3, "§e必要な権限を入力してね（例: group.vip / 「-」でなし）", input -> {
-                if (input.contains(" ")) throw new IllegalArgumentException("権限に空白は使えないよ");
-                return s -> s.getRules().requiredPerm = input.equals("-") ? "" : input;
-            });
-            case 25 -> ask(player, id, 3, "§e割引を入力してね（例: group.vip:10,group.mvp:20 / 「-」でなし）", input -> {
-                String value = input.equals("-") ? "" : input.replace(" ", "");
-                TradeRules.parseDiscounts(value);
-                return s -> s.getRules().discounts = value;
-            });
+            case 23, 25 -> {
+                ShopData now = manageable(player, id);
+                if (now != null) GroupPickerGui.open(player, now, slot == 25, 0);
+            }
             default -> { }
         }
+    }
+
+    // ===================== ランダム =====================
+    private static void drawRandom(Inventory inv, ShopData shop) {
+        TradeRules r = shop.getRules();
+        inv.setItem(13, Icons.of(Material.ENDER_EYE, "§e今すぐ抽選し直す"));
+        inv.setItem(19, Icons.of(Material.CLOCK, "§e抽選の間隔: " + (r.randomHours == 0 ? "使わない" : r.randomHours + " 時間"),
+                "§724 = 毎日 / 168 = 毎週", "§7基準の日時は「在庫とリセット」と共通", "§e▶ クリックで変更"));
+        inv.setItem(21, Icons.of(Material.HOPPER, "§e支払いの抽選: " + pick(r.payPick),
+                "§7登録した支払いから何種類を選ぶか", "§e▶ クリックで変更"));
+        inv.setItem(23, Icons.of(Material.DROPPER, "§e受取の抽選: " + pick(r.receivePick),
+                "§7登録した受取から何種類を選ぶか", "§e▶ クリックで変更"));
+        inv.setItem(25, current(shop));
+        inv.setItem(28, Icons.of(Material.GOLD_INGOT, "§e支払いの量: " + rangeText(r.payRange, "%"), "§e▶ クリックで変更"));
+        inv.setItem(30, Icons.of(Material.DIAMOND, "§e受取の量: " + rangeText(r.receiveRange, "%"), "§e▶ クリックで変更"));
+        inv.setItem(32, Icons.of(Material.PAPER, "§e回数制限: " + rangeText(r.limitRange, "回"), "§e▶ クリックで変更"));
+        inv.setItem(34, Icons.of(Material.CHEST, "§e全体の在庫: " + rangeText(r.stockRange, "回分"), "§e▶ クリックで変更"));
+    }
+
+    private static ItemStack current(ShopData shop) {
+        if (shop.getRules().randomHours <= 0) return Icons.of(Material.MAP, "§7今の内容", "§7抽選の間隔を設定すると使えるよ");
+        ShopData view = shop.current();
+        java.util.List<String> lore = new java.util.ArrayList<>();
+        for (var t : view.getPayItems()) lore.add("§c支払い: §f" + Icons.label(t));
+        for (var t : view.getReceiveItems()) lore.add("§a受取: §f" + Icons.label(t));
+        if (view.effectiveLimit() > 0) lore.add("§7回数制限: §f" + view.effectiveLimit());
+        if (view.getRules().stockOn) lore.add("§7在庫: §f" + view.getRules().stock);
+        lore.add("§7次の切り替え: §f" + TradeRules.format(view.getNextChange()));
+        return Icons.of(Material.FILLED_MAP, "§e今の内容", lore.toArray(new String[0]));
+    }
+
+    private static String pick(int n) {
+        return n == 0 ? "全部" : n + " 種類";
+    }
+
+    private static String rangeText(String range, String unit) {
+        return range.isEmpty() ? "固定" : range + unit;
+    }
+
+    private static void clickRandom(Player player, String id, int slot) {
+        switch (slot) {
+            case 13 -> change(player, id, 4, s -> s.getRules().randomSalt++);
+            case 19 -> number(player, id, 4, "§8抽選の間隔", "時間", new int[]{1, 6, 12, 24, 168},
+                    s -> s.getRules().randomHours, (s, v) -> s.getRules().randomHours = v);
+            case 21 -> number(player, id, 4, "§8支払いの抽選数", "種類", new int[]{1, 2, 5},
+                    s -> s.getRules().payPick, (s, v) -> s.getRules().payPick = v);
+            case 23 -> number(player, id, 4, "§8受取の抽選数", "種類", new int[]{1, 2, 5},
+                    s -> s.getRules().receivePick, (s, v) -> s.getRules().receivePick = v);
+            case 28 -> askRange(player, id, "支払いの量（%）", "80-120", (r, v) -> r.payRange = v);
+            case 30 -> askRange(player, id, "受取の量（%）", "80-120", (r, v) -> r.receiveRange = v);
+            case 32 -> askRange(player, id, "回数制限", "1-5", (r, v) -> r.limitRange = v);
+            case 34 -> askRange(player, id, "全体の在庫", "10-50", (r, v) -> r.stockRange = v);
+            default -> { }
+        }
+    }
+
+    private static void askRange(Player player, String id, String name, String example,
+                                 java.util.function.BiConsumer<TradeRules, String> apply) {
+        ask(player, id, 4, "§e" + name + "の範囲を入力してね（例: " + example + " / 「-」で固定に戻す）", input -> {
+            String value = input.equals("-") ? "" : input.replace(" ", "").replace("%", "");
+            TradeRules.parseRange(value);
+            return s -> apply.accept(s.getRules(), value);
+        });
+    }
+
+    // ===================== コマンド =====================
+    private static void drawCommands(Inventory inv, ShopData shop, Player player) {
+        if (!CommandRewards.canEdit(player)) {
+            inv.setItem(22, Icons.of(Material.BARRIER, "§cコマンドを設定する権限がないよ",
+                    "§7OP かつ " + CommandRewards.PERM_EDIT + " が必要"));
+            return;
+        }
+        java.util.List<String> commands = shop.getRules().commands;
+        for (int i = 0; i < commands.size() && i < COMMAND_SLOTS.length; i++) {
+            String command = commands.get(i);
+            boolean danger = CommandRewards.isDangerous(command);
+            inv.setItem(COMMAND_SLOTS[i], Icons.of(danger ? Material.TNT : Material.COMMAND_BLOCK,
+                    (danger ? "§c⚠ " : "§f") + "コマンド " + (i + 1), "§7/" + command, "§c▶ クリックで削除"));
+        }
+        inv.setItem(13, Icons.of(Material.LIME_CONCRETE, "§a➕ コマンドを追加",
+                "§7取引成立時にコンソールから実行するよ", "§7{player} {uuid} {times} が使えるよ"));
+    }
+
+    private static void clickCommands(Player player, String id, int slot) {
+        ShopData shop = manageable(player, id);
+        if (shop == null || !CommandRewards.canEdit(player)) return;
+        if (slot == 13) {
+            if (shop.getRules().commands.size() >= COMMAND_SLOTS.length) {
+                player.sendMessage("§cコマンドは " + COMMAND_SLOTS.length + " 個までだよ");
+                return;
+            }
+            ChatPrompt.ask(player, "§e実行するコマンドを、先頭の / を付けずに入力してね（例: give {player} diamond 1）",
+                    input -> addCommand(player, id, input.trim()));
+            return;
+        }
+        for (int i = 0; i < COMMAND_SLOTS.length; i++) {
+            int index = i;
+            if (COMMAND_SLOTS[i] == slot && i < shop.getRules().commands.size()) {
+                change(player, id, 5, s -> {
+                    String removed = s.getRules().commands.remove(index);
+                    org.bukkit.Bukkit.getLogger().info("[ToriSmpShop] " + player.getName()
+                            + " がコマンドを削除: /" + removed + " shop=" + id);
+                });
+            }
+        }
+    }
+
+    private static void addCommand(Player player, String id, String input) {
+        String command = input.startsWith("/") ? input.substring(1) : input;
+        ShopData shop = manageable(player, id);
+        if (shop == null) return;
+        if (command.isEmpty() || command.equalsIgnoreCase("cancel") || !CommandRewards.canEdit(player)) {
+            open(player, shop, 5);
+            return;
+        }
+        if (!CommandRewards.isDangerous(command)) {
+            apply(player, id, command, false);
+            return;
+        }
+        Inventory inv = GuiHolder.create(27, Component.text("§c⚠ 危険なコマンドの確認"), e -> {
+            if (e.getRawSlot() == 11 && CommandRewards.canEdit(player)) apply(player, id, command, true);
+            else if (e.getRawSlot() == 15) change(player, id, 5, s -> { });
+        });
+        Icons.fill(inv);
+        inv.setItem(13, Icons.of(Material.TNT, "§c§l危険なコマンドだよ", "§f/" + command,
+                "§7取引した人の分だけ実行されるよ"));
+        inv.setItem(11, Icons.of(Material.LIME_CONCRETE, "§a理解して追加する"));
+        inv.setItem(15, Icons.of(Material.RED_CONCRETE, "§cやめる"));
+        player.openInventory(inv);
+    }
+
+    private static void apply(Player player, String id, String command, boolean dangerous) {
+        change(player, id, 5, s -> {
+            s.getRules().commands.add(command);
+            org.bukkit.Bukkit.getLogger().info("[ToriSmpShop] " + player.getName()
+                    + " がコマンドを追加: /" + command + " shop=" + id);
+            if (dangerous) CommandRewards.notifyAdded(player, s, command);
+        });
     }
 
     // ===================== 共通 =====================
@@ -239,13 +379,13 @@ public final class ShopSettingsGui {
         return values[0];
     }
 
-    private interface Input {
+    interface Input {
         /** 入力がおかしければ IllegalArgumentException */
         Consumer<ShopData> parse(String text);
     }
 
     /** チャット入力を受けて変更し、同じページに戻る */
-    private static void ask(Player player, String id, int page, String message, Input input) {
+    static void ask(Player player, String id, int page, String message, Input input) {
         if (manageable(player, id) == null) return;
         ChatPrompt.ask(player, message, text -> {
             Consumer<ShopData> action = s -> { };
@@ -299,7 +439,7 @@ public final class ShopSettingsGui {
                 "§f" + name + ": " + (on ? "§a§l" + onText : "§c§l" + offText), "§e▶ クリックで切り替え");
     }
 
-    private static ShopData manageable(Player player, String id) {
+    static ShopData manageable(Player player, String id) {
         ShopData shop = ShopStorage.getById(id);
         if (shop == null || !shop.canManage(player)) {
             player.sendMessage("§cこの取引は変更できないよ💦");
@@ -309,7 +449,7 @@ public final class ShopSettingsGui {
         return shop;
     }
 
-    private static void change(Player player, String id, int page, Consumer<ShopData> action) {
+    static void change(Player player, String id, int page, Consumer<ShopData> action) {
         ShopData shop = manageable(player, id);
         if (shop == null) return;
         action.accept(shop);
