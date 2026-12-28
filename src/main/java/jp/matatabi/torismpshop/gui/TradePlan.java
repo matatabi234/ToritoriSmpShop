@@ -27,18 +27,31 @@ import java.util.List;
  * @param problems 取引できない理由（{メッセージキー, 置換文字, 値, ...}）。空なら取引できる
  * @param result   取引後のインベントリ（36枠）。取引できないときは null
  */
-public record TradePlan(List<String[]> problems, ItemStack[] result, BigDecimal pay, BigDecimal receive) {
+public record TradePlan(List<String[]> problems, ItemStack[] result, BigDecimal pay, BigDecimal receive,
+                        int discount) {
 
     public boolean ok() {
         return problems.isEmpty();
     }
 
     public static TradePlan check(Player player, ShopData shop, int times) {
+        int discount = shop.getRules().discountFor(player);
         BigDecimal pay = money(shop.getPayItems(), times);
+        if (discount > 0) {
+            pay = pay.multiply(BigDecimal.valueOf(100 - discount))
+                    .divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.DOWN);
+        }
         BigDecimal receive = money(shop.getReceiveItems(), times);
 
         if (Lockdown.isActive()) return fail(pay, receive, msg("lockdown", "{reason}", Lockdown.reason()));
         if (!shop.isEnabled()) return fail(pay, receive, msg("disabled"));
+        int period = shop.getRules().period(System.currentTimeMillis());
+        if (period < 0) {
+            return fail(pay, receive, msg("not-started", "{time}",
+                    jp.matatabi.torismpshop.data.TradeRules.format(shop.getRules().startAt)));
+        }
+        if (period > 0) return fail(pay, receive, msg("ended"));
+        if (!shop.getRules().allowed(player)) return fail(pay, receive, msg("no-permission"));
         if (times < 1 || (times > 1 && !shop.isBulk())) return fail(pay, receive, msg("changed"));
         String[] blocked = UsageTracker.check(shop, player.getUniqueId(), times);
         if (blocked != null) return fail(pay, receive, blocked);
@@ -82,7 +95,7 @@ public record TradePlan(List<String[]> problems, ItemStack[] result, BigDecimal 
                 remaining -= give;
             }
         }
-        return new TradePlan(List.of(), tmp.getContents(), pay, receive);
+        return new TradePlan(List.of(), tmp.getContents(), pay, receive, discount);
     }
 
     /** times 回分の支払い / 受け取り金額 */
@@ -101,7 +114,7 @@ public record TradePlan(List<String[]> problems, ItemStack[] result, BigDecimal 
     }
 
     private static TradePlan fail(BigDecimal pay, BigDecimal receive, String[]... problems) {
-        return new TradePlan(List.of(problems), null, pay, receive);
+        return new TradePlan(List.of(problems), null, pay, receive, 0);
     }
 
     private static ItemStack[] cloneAll(ItemStack[] src) {

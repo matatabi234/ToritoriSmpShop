@@ -84,3 +84,20 @@ bulk-done:              # {times}
 limit-remaining:        # {remaining}
   enabled: true
   text: "&cこの取引はあと {remaining} 回までだよ"
+
+# --- 在庫・期間・権限 ---
+stock-out:
+  enabled: true
+  text: "&cこの取引は在庫切れだよ💦"
+stock-remaining:        # {remaining}
+  enabled: true
+  text: "&cこの取引の在庫はあと {remaining} 回分だよ"
+not-started:            # {time}
+  enabled: true
+  text: "&eこの取引は {time} から始まるよ"
+ended:
+  enabled: true
+  text: "&cこの取引の期間は終了したよ"
+no-permission:
+  enabled: true
+  text: "&cこの取引を使う権限がないよ💦"

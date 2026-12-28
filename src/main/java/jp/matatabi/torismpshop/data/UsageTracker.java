@@ -16,14 +16,25 @@ public final class UsageTracker {
     /** shopId → (player → [回数, 最終利用ms]) */
     private static final Map<String, Map<UUID, long[]>> data = new ConcurrentHashMap<>();
 
+    /** shopId → 全体で使われた回数 */
+    private static final Map<String, Long> totals = new ConcurrentHashMap<>();
+    /** shopId → 定期リセットの今の区間の開始時刻 */
+    private static final Map<String, Long> windows = new ConcurrentHashMap<>();
+
     private UsageTracker() {}
 
     public static synchronized void init(Plugin plugin) {
         file = new File(plugin.getDataFolder(), "usage.yml");
         data.clear();
+        totals.clear();
+        windows.clear();
         if (!file.exists()) return;
         YamlConfiguration cfg = jp.matatabi.torismpshop.util.SafeYaml.load(file);
         if (cfg == null) return;
+        ConfigurationSection t = cfg.getConfigurationSection("total");
+        if (t != null) for (String id : t.getKeys(false)) totals.put(id, t.getLong(id));
+        ConfigurationSection w = cfg.getConfigurationSection("window");
+        if (w != null) for (String id : w.getKeys(false)) windows.put(id, w.getLong(id));
         ConfigurationSection root = cfg.getConfigurationSection("usage");
         if (root == null) return;
         for (String shopId : root.getKeys(false)) {
@@ -40,8 +51,48 @@ public final class UsageTracker {
         }
     }
 
+    /** 定期リセットの時刻を過ぎていたら回数を戻す（使うときに確認するので、タイマーは使わない） */
+    public static synchronized void roll(ShopData shop) {
+        TradeRules r = shop.getRules();
+        if (!r.resetActive()) return;
+        long start = r.windowStart(System.currentTimeMillis());
+        Long last = windows.get(shop.getId());
+        if (last != null && start <= last) return;
+        if (last != null) {
+            if (r.resetsPlayers()) {
+                Map<UUID, long[]> m = data.get(shop.getId());
+                if (m != null) m.values().forEach(e -> e[0] = 0);   // クールダウンの時刻は残す
+            }
+            if (r.resetsServer()) totals.remove(shop.getId());
+        }
+        windows.put(shop.getId(), start);
+        save();
+    }
+
+    /** リセットの設定を変えたときに、今の区間から数え始める（その場では戻さない） */
+    public static synchronized void initWindow(ShopData shop) {
+        TradeRules r = shop.getRules();
+        if (r.resetActive()) windows.put(shop.getId(), r.windowStart(System.currentTimeMillis()));
+        else windows.remove(shop.getId());
+        save();
+    }
+
+    public static long total(String shopId) {
+        return totals.getOrDefault(shopId, 0L);
+    }
+
+    public static synchronized void resetTotal(String shopId) {
+        if (totals.remove(shopId) != null) save();
+    }
+
     /** times 回取引できないときは {メッセージキー, 置換文字, 値}、OKなら null */
     public static String[] check(ShopData shop, UUID player, int times) {
+        roll(shop);
+        if (shop.getRules().stockOn) {
+            long left = shop.getRules().stock - total(shop.getId());
+            if (left <= 0) return new String[]{"stock-out"};
+            if (times > left) return new String[]{"stock-remaining", "{remaining}", String.valueOf(left)};
+        }
         int limit = shop.effectiveLimit();
         int cooldown = shop.effectiveCooldown();
         if (limit <= 0 && cooldown <= 0) return null;
@@ -58,11 +109,13 @@ public final class UsageTracker {
         return null;
     }
 
-    public static synchronized void record(String shopId, UUID player, int times) {
-        long[] e = data.computeIfAbsent(shopId, k -> new ConcurrentHashMap<>())
+    public static synchronized void record(ShopData shop, UUID player, int times) {
+        roll(shop);
+        long[] e = data.computeIfAbsent(shop.getId(), k -> new ConcurrentHashMap<>())
                 .computeIfAbsent(player, k -> new long[]{0, 0});
         e[0] += times;
         e[1] = System.currentTimeMillis();
+        totals.merge(shop.getId(), (long) times, Long::sum);
         save();
     }
 
@@ -92,6 +145,8 @@ public final class UsageTracker {
                 cfg.set(path + ".last", p.getValue()[1]);
             }
         }
+        totals.forEach((id, n) -> cfg.set("total." + id, n));
+        windows.forEach((id, n) -> cfg.set("window." + id, n));
         AsyncWriter.writeAtomic(file, cfg.saveToString());
     }
 }

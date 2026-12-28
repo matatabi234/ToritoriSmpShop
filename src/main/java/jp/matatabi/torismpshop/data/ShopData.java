@@ -26,11 +26,10 @@ public class ShopData {
     private boolean cooldownOn = false;
 
     private boolean bulk = false;          // まとめて取引を許可するか
-    private boolean confirm = false;       // 金額に関係なく毎回確認するか
     public boolean isBulk() { return bulk; }
     public void setBulk(boolean v) { this.bulk = v; }
-    public boolean isConfirm() { return confirm; }
-    public void setConfirm(boolean v) { this.confirm = v; }
+    private TradeRules rules = new TradeRules();
+    public TradeRules getRules() { return rules; }
 
     private String name = "";
     private String category = "";
@@ -70,7 +69,7 @@ public class ShopData {
     public ShopData copySettingsFrom(ShopData old) {
         this.enabled = old.enabled;
         this.bulk = old.bulk;
-        this.confirm = old.confirm;
+        this.rules = old.rules.copy();
         this.name = old.name;
         this.category = old.category;
         this.limitPerPlayer = old.limitPerPlayer;
@@ -83,7 +82,7 @@ public class ShopData {
     private void putSettings(Map<String, Object> m) {
         m.put("enabled", enabled);
         m.put("bulk", bulk);
-        m.put("confirm", confirm);
+        m.putAll(rules.toMap());
         m.put("name", name);
         m.put("category", category);
         m.put("limit_per_player", limitPerPlayer);
@@ -94,7 +93,7 @@ public class ShopData {
 
     private static ShopData withSettings(ShopData d, Map<String, Object> m) {
         if (m.get("bulk") instanceof Boolean bk) d.bulk = bk;
-        if (m.get("confirm") instanceof Boolean cf) d.confirm = cf;
+        d.rules = TradeRules.from(m);
         if (m.get("name") instanceof String s1) d.name = s1;
         if (m.get("category") instanceof String s2) d.category = s2;
         Object e = m.get("enabled");
@@ -178,7 +177,8 @@ public class ShopData {
         for (TradeItem t : payItems) sb.append(t.signature()).append(';');
         sb.append("]R[");
         for (TradeItem t : receiveItems) sb.append(t.signature()).append(';');
-        return sb.append(']').append(bulk ? "B" : "").toString();
+        return sb.append(']').append(bulk ? "B" : "")
+                .append('|').append(rules.requiredPerm).append('|').append(rules.discounts).toString();
     }
 
     /**
@@ -214,7 +214,11 @@ public class ShopData {
         List<TradeItem> receiveItems = readItems(section.getList("receive", new ArrayList<>()));
 
         Map<String, Object> extra = new HashMap<>();
-        for (String k : new String[]{"name", "category", "enabled", "bulk", "confirm", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
+        for (String k : new String[]{"name", "category", "enabled", "bulk", "confirm", "limit_per_player",
+                "cooldown_sec", "limit_on", "cooldown_on"}) {
+            if (section.contains(k)) extra.put(k, section.get(k));
+        }
+        for (String k : TradeRules.KEYS) {
             if (section.contains(k)) extra.put(k, section.get(k));
         }
         return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), extra);
@@ -234,15 +238,9 @@ public class ShopData {
         // 💡 TradeItemのリストをそのまま保存（Bukkitが自動的にシリアライズします）
         section.set("pay", payItems);
         section.set("receive", receiveItems);
-        section.set("enabled", enabled);
-        section.set("bulk", bulk);
-        section.set("confirm", confirm);
-        section.set("name", name);
-        section.set("category", category);
-        section.set("limit_per_player", limitPerPlayer);
-        section.set("cooldown_sec", cooldownSec);
-        section.set("limit_on", limitOn);
-        section.set("cooldown_on", cooldownOn);
+        Map<String, Object> settings = new LinkedHashMap<>();
+        putSettings(settings);
+        settings.forEach(section::set);
     }
 
     /**

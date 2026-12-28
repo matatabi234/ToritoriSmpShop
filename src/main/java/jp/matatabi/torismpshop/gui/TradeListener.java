@@ -39,6 +39,8 @@ public class TradeListener implements Listener {
     private static final long COOLDOWN_MS = 300;
     private static final Map<UUID, Long> lastTrade = new java.util.concurrent.ConcurrentHashMap<>();
 
+    private static final Map<String, Object> locks = new java.util.concurrent.ConcurrentHashMap<>();
+
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         if (!GuiHolder.isGui(event.getView().getTopInventory())) return;
@@ -105,7 +107,9 @@ public class TradeListener implements Listener {
     }
 
     private static boolean needsConfirm(ShopData shop, TradePlan plan) {
-        if (shop.isConfirm()) return true;
+        String mode = shop.getRules().confirmMode;
+        if (mode.equals("on")) return true;
+        if (!mode.equals("high")) return false;
         double threshold = ToriSmpShop.getInstance().getConfig().getDouble("confirm.money-threshold", 100000);
         if (threshold <= 0) return false;
         BigDecimal limit = BigDecimal.valueOf(threshold);
@@ -121,6 +125,7 @@ public class TradeListener implements Listener {
         Icons.fill(inv);
         List<String> lore = new ArrayList<>();
         lore.add("§f" + times + " 回分");
+        if (plan.discount() > 0) lore.add("§d割引 " + plan.discount() + "% 適用");
         for (TradeItem t : shop.getPayItems()) {
             if (!t.isMoney()) lore.add("§c渡す: §f" + Icons.label(t) + (times > 1 ? " §7(×" + times + ")" : ""));
         }
@@ -148,7 +153,9 @@ public class TradeListener implements Listener {
         if (last != null && now - last < COOLDOWN_MS) return;
         lastTrade.put(player.getUniqueId(), now);
         try {
-            executeTrade(player, shopId, viewed, times);
+            synchronized (locks.computeIfAbsent(shopId, k -> new Object())) {
+                executeTrade(player, shopId, viewed, times);
+            }
         } finally {
             player.updateInventory();
         }
@@ -200,8 +207,8 @@ public class TradeListener implements Listener {
         player.getInventory().setStorageContents(plan.result());
 
         // ===== 記録（ログ・利用回数）=====
-        TradeLogger.log(player, shop, times);
-        UsageTracker.record(shop.getId(), player.getUniqueId(), times);
+        TradeLogger.log(player, shop, times, plan.discount());
+        UsageTracker.record(shop, player.getUniqueId(), times);
 
         // ===== 成功メッセージ =====
         Messages.send(player, "success");
