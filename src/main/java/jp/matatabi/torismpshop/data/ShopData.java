@@ -25,6 +25,13 @@ public class ShopData {
     private boolean limitOn = false;
     private boolean cooldownOn = false;
 
+    private boolean bulk = false;          // まとめて取引を許可するか
+    private boolean confirm = false;       // 金額に関係なく毎回確認するか
+    public boolean isBulk() { return bulk; }
+    public void setBulk(boolean v) { this.bulk = v; }
+    public boolean isConfirm() { return confirm; }
+    public void setConfirm(boolean v) { this.confirm = v; }
+
     private String name = "";
     private String category = "";
 
@@ -62,6 +69,8 @@ public class ShopData {
     /** 編集で作り直すときに、追加設定を引き継ぐ */
     public ShopData copySettingsFrom(ShopData old) {
         this.enabled = old.enabled;
+        this.bulk = old.bulk;
+        this.confirm = old.confirm;
         this.name = old.name;
         this.category = old.category;
         this.limitPerPlayer = old.limitPerPlayer;
@@ -73,6 +82,8 @@ public class ShopData {
 
     private void putSettings(Map<String, Object> m) {
         m.put("enabled", enabled);
+        m.put("bulk", bulk);
+        m.put("confirm", confirm);
         m.put("name", name);
         m.put("category", category);
         m.put("limit_per_player", limitPerPlayer);
@@ -82,6 +93,8 @@ public class ShopData {
     }
 
     private static ShopData withSettings(ShopData d, Map<String, Object> m) {
+        if (m.get("bulk") instanceof Boolean bk) d.bulk = bk;
+        if (m.get("confirm") instanceof Boolean cf) d.confirm = cf;
         if (m.get("name") instanceof String s1) d.name = s1;
         if (m.get("category") instanceof String s2) d.category = s2;
         Object e = m.get("enabled");
@@ -131,6 +144,26 @@ public class ShopData {
         return receiveItems;
     }
 
+    /** 複製を作る。内容を直してから出せるように、停止中で作る */
+    public ShopData duplicate(Player player) {
+        ShopData copy = new ShopData(UUID.randomUUID().toString(), player.getName(), player.getUniqueId(),
+                System.currentTimeMillis(), copyItems(payItems), copyItems(receiveItems)).copySettingsFrom(this);
+        copy.enabled = false;
+        if (!name.isEmpty()) {
+            String base = name.length() > 18 ? name.substring(0, 18) : name;
+            copy.name = base + " (コピー)";
+        }
+        return copy;
+    }
+
+    private static List<TradeItem> copyItems(List<TradeItem> items) {
+        List<TradeItem> out = new ArrayList<>();
+        for (TradeItem t : items) {
+            out.add(t.isMoney() ? TradeItem.money(t.getMoney()) : new TradeItem(t.getItemStack(), t.getAmount()));
+        }
+        return out;
+    }
+
     /** 全員の取引を管理できる権限 */
     public static final String PERM_MANAGE_ALL = "torismpshop.torishop.admin.manageall";
 
@@ -145,7 +178,7 @@ public class ShopData {
         for (TradeItem t : payItems) sb.append(t.signature()).append(';');
         sb.append("]R[");
         for (TradeItem t : receiveItems) sb.append(t.signature()).append(';');
-        return sb.append(']').toString();
+        return sb.append(']').append(bulk ? "B" : "").toString();
     }
 
     /**
@@ -181,7 +214,7 @@ public class ShopData {
         List<TradeItem> receiveItems = readItems(section.getList("receive", new ArrayList<>()));
 
         Map<String, Object> extra = new HashMap<>();
-        for (String k : new String[]{"name", "category", "enabled", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
+        for (String k : new String[]{"name", "category", "enabled", "bulk", "confirm", "limit_per_player", "cooldown_sec", "limit_on", "cooldown_on"}) {
             if (section.contains(k)) extra.put(k, section.get(k));
         }
         return withSettings(new ShopData(id, ownerName, ownerUuid, createdAt, payItems, receiveItems), extra);
@@ -202,6 +235,8 @@ public class ShopData {
         section.set("pay", payItems);
         section.set("receive", receiveItems);
         section.set("enabled", enabled);
+        section.set("bulk", bulk);
+        section.set("confirm", confirm);
         section.set("name", name);
         section.set("category", category);
         section.set("limit_per_player", limitPerPlayer);

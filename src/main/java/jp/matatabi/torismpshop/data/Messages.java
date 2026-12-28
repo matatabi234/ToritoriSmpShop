@@ -45,6 +45,15 @@ public final class Messages {
         player.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(text));
     }
 
+    /** GUIの説明文に使う色付きの文（enabled に関係なく返す。文がなければ null） */
+    public static net.kyori.adventure.text.Component component(String key, String... pairs) {
+        String text = config.getString(key + ".text");
+        if (text == null || text.isEmpty()) return null;
+        text = text.replace('§', '&');
+        for (int i = 0; i + 1 < pairs.length; i += 2) text = text.replace(pairs[i], pairs[i + 1].replace('§', '&'));
+        return LegacyComponentSerializer.legacyAmpersand().deserialize(text);
+    }
+
     public static void playSound(Player player, String key) {
         if (!config.getBoolean(key + ".enabled", true)) return;
         String name = config.getString(key + ".name", "");

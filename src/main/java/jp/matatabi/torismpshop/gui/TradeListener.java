@@ -1,8 +1,8 @@
 package jp.matatabi.torismpshop.gui;
 
+import jp.matatabi.torismpshop.ToriSmpShop;
 import jp.matatabi.torismpshop.data.Messages;
 import jp.matatabi.torismpshop.data.MoneyUtil;
-import jp.matatabi.torismpshop.data.PlayerSettingsManager;
 import jp.matatabi.torismpshop.data.ShopData;
 import jp.matatabi.torismpshop.data.ShopStorage;
 import jp.matatabi.torismpshop.data.TradeItem;
@@ -12,16 +12,13 @@ import jp.matatabi.torismpshop.economy.VaultBridge;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.meta.EnchantmentStorageMeta;
-import org.bukkit.inventory.meta.ItemMeta;
 
 import java.math.BigDecimal;
 import java.util.*;
@@ -65,27 +62,8 @@ public class TradeListener implements Listener {
             Messages.send(player, "cancel");
             return;
         }
-        if (slot == TradeGui.SLOT_CONFIRM) {
-            long now = System.currentTimeMillis();
-            Long last = lastTrade.get(player.getUniqueId());
-            if (last != null && now - last < COOLDOWN_MS) return;
-            lastTrade.put(player.getUniqueId(), now);
-            try {
-                executeTrade(player);
-            } finally {
-                player.updateInventory();
-            }
-        }
-    }
-
-    private void executeTrade(Player player) {
-        // ===== 表示中の ShopData =====
         String shopId = TradeGui.getViewingShopId(player);
-        if (shopId == null) {
-            player.sendMessage("§c取引情報が見つからないよ💦");
-            player.closeInventory();
-            return;
-        }
+        if (shopId == null) return;
         ShopData shop = ShopStorage.getById(shopId);
         if (shop == null) {
             Messages.send(player, "not-found");
@@ -93,95 +71,116 @@ public class TradeListener implements Listener {
             player.closeInventory();
             return;
         }
+        String viewed = TradeGui.getViewingSignature(player);
+        int times = TradeGui.timesAt(shop, slot);
+        if (times > 0) {
+            request(player, shopId, viewed, times);
+        } else if (shop.isBulk() && slot == TradeGui.SLOT_CUSTOM) {
+            askTimes(player, shopId, viewed, 1);
+        }
+    }
 
-        if (jp.matatabi.torismpshop.data.Lockdown.isActive()) {
-            Messages.send(player, "lockdown", "{reason}", jp.matatabi.torismpshop.data.Lockdown.reason());
+    /** 回数を自分で決める */
+    private void askTimes(Player player, String shopId, String viewed, int current) {
+        NumberGui.open(player, "§8まとめて取引の回数", "回", new int[]{1, 5, 10, 32, 64}, current,
+                "§7何回分まとめて取引するか決めてね",
+                value -> request(player, shopId, viewed, Math.min(Math.max(1, value), TradeGui.maxTimes())),
+                () -> reopen(player, shopId));
+    }
+
+    /** 高額・確認ありの取引は確認画面をはさむ */
+    private void request(Player player, String shopId, String viewed, int times) {
+        ShopData shop = ShopStorage.getById(shopId);
+        if (shop == null) {
+            Messages.send(player, "not-found");
             player.closeInventory();
             return;
         }
-
-        // ⏸ 停止中 / 回数制限 / クールダウン
-        if (!shop.isEnabled()) {
-            Messages.send(player, "disabled");
-            player.closeInventory();
-            return;
+        TradePlan plan = TradePlan.check(player, shop, times);
+        if (plan.ok() && needsConfirm(shop, plan)) {
+            openConfirm(player, shop, viewed, times, plan);
+        } else {
+            execute(player, shopId, viewed, times);
         }
-        String[] blocked = UsageTracker.check(shop, player.getUniqueId());
-        if (blocked != null) {
-            Messages.send(player, blocked[0], blocked[1], blocked[2]);
+    }
+
+    private static boolean needsConfirm(ShopData shop, TradePlan plan) {
+        if (shop.isConfirm()) return true;
+        double threshold = ToriSmpShop.getInstance().getConfig().getDouble("confirm.money-threshold", 100000);
+        if (threshold <= 0) return false;
+        BigDecimal limit = BigDecimal.valueOf(threshold);
+        return plan.pay().compareTo(limit) >= 0 || plan.receive().compareTo(limit) >= 0;
+    }
+
+    private void openConfirm(Player player, ShopData shop, String viewed, int times, TradePlan plan) {
+        String shopId = shop.getId();
+        Inventory inv = GuiHolder.create(27, Component.text("§8⚠ 取引の最終確認"), e -> {
+            if (e.getRawSlot() == 11) execute(player, shopId, viewed, times);
+            else if (e.getRawSlot() == 15) reopen(player, shopId);
+        });
+        Icons.fill(inv);
+        List<String> lore = new ArrayList<>();
+        lore.add("§f" + times + " 回分");
+        for (TradeItem t : shop.getPayItems()) {
+            if (!t.isMoney()) lore.add("§c渡す: §f" + Icons.label(t) + (times > 1 ? " §7(×" + times + ")" : ""));
+        }
+        if (plan.pay().signum() > 0) lore.add("§c支払う: §6" + MoneyUtil.format(plan.pay()));
+        for (TradeItem t : shop.getReceiveItems()) {
+            if (!t.isMoney()) lore.add("§a受け取る: §f" + Icons.label(t) + (times > 1 ? " §7(×" + times + ")" : ""));
+        }
+        if (plan.receive().signum() > 0) lore.add("§a受け取る: §6" + MoneyUtil.format(plan.receive()));
+        inv.setItem(13, Icons.of(Material.PAPER, "§e§l" + shop.label(), lore.toArray(new String[0])));
+        inv.setItem(11, Icons.of(Material.LIME_CONCRETE, "§a§l✅ この内容で取引する"));
+        inv.setItem(15, Icons.of(Material.RED_CONCRETE, "§c§l❌ やめる"));
+        player.openInventory(inv);
+    }
+
+    private void reopen(Player player, String shopId) {
+        player.closeInventory();
+        ShopData shop = ShopStorage.getById(shopId);
+        if (shop != null) TradeGui.open(player, shop);
+    }
+
+    /** 連打を防いで実行し、取引画面の表示を最新にする */
+    private void execute(Player player, String shopId, String viewed, int times) {
+        long now = System.currentTimeMillis();
+        Long last = lastTrade.get(player.getUniqueId());
+        if (last != null && now - last < COOLDOWN_MS) return;
+        lastTrade.put(player.getUniqueId(), now);
+        try {
+            executeTrade(player, shopId, viewed, times);
+        } finally {
+            player.updateInventory();
+        }
+    }
+
+    private void executeTrade(Player player, String shopId, String viewed, int times) {
+        ShopData shop = ShopStorage.getById(shopId);
+        if (shop == null) {
+            Messages.send(player, "not-found");
+            player.closeInventory();
             return;
         }
 
         // ① 画面を開いたあとに編集されていないか
-        String viewed = TradeGui.getViewingSignature(player);
         if (viewed == null || !viewed.equals(shop.signature())) {
             Messages.send(player, "changed");
-            TradeGui.open(player, shop);
+            reopen(player, shopId);
             return;
         }
 
-        // 自分の取引は設定で許可されている場合のみ
-        if (shop.getOwnerUuid().equals(player.getUniqueId())
-                && !PlayerSettingsManager.get(player.getUniqueId()).isAllowSelfTrade()) {
-            Messages.send(player, "self-trade");
-            return;
-        }
-
-        List<TradeItem> payItems = shop.getPayItems();
-        List<TradeItem> receiveItems = shop.getReceiveItems();
-
-        // ===== お金の合計 =====
-        BigDecimal payMoney = BigDecimal.ZERO;
-        BigDecimal receiveMoney = BigDecimal.ZERO;
-        for (TradeItem t : payItems) if (t.isMoney()) payMoney = payMoney.add(t.getMoney());
-        for (TradeItem t : receiveItems) if (t.isMoney()) receiveMoney = receiveMoney.add(t.getMoney());
-        boolean usesMoney = payMoney.signum() > 0 || receiveMoney.signum() > 0;
-
-        if (usesMoney && !VaultBridge.isAvailable()) {
-            Messages.send(player, "no-vault");
-            return;
-        }
-        if (payMoney.signum() > 0 && !VaultBridge.has(player, payMoney)) {
-            Messages.send(player, "no-money");
-            Messages.send(player, "need-money", "{money}", MoneyUtil.format(payMoney));
-            return;
-        }
-
-        // ===== ② コピー上で支払い→受け取りを試す =====
-        PlayerInventory inv = player.getInventory();
-        ItemStack[] sim = cloneAll(inv.getStorageContents());   // 防具・オフハンドは対象外
-
-        for (TradeItem ti : payItems) {
-            if (ti.isMoney()) continue;
-            int missing = removeFromSim(sim, ti);
-            if (missing > 0) {
-                Messages.send(player, "no-item");
-                Messages.send(player, "need-item", "{item}", label(ti),
-                        "{amount}", String.valueOf(ti.getAmount()), "{missing}", String.valueOf(missing));
-                return;
+        // ②③ コピー上で試す
+        TradePlan plan = TradePlan.check(player, shop, times);
+        if (!plan.ok()) {
+            for (String[] m : plan.problems()) {
+                Messages.send(player, m[0], java.util.Arrays.copyOfRange(m, 1, m.length));
             }
+            if (jp.matatabi.torismpshop.data.Lockdown.isActive() || !shop.isEnabled()) player.closeInventory();
+            else refresh(player, shop);
+            return;
         }
-
-        Inventory tmp = Bukkit.createInventory(null, 36);
-        tmp.setContents(sim);
-        for (TradeItem ti : receiveItems) {
-            if (ti.isMoney()) continue;
-            ItemStack template = ti.getItemStack();
-            int remaining = ti.getAmount();
-            int max = Math.max(1, template.getMaxStackSize());
-            while (remaining > 0) {
-                int give = Math.min(remaining, max);
-                ItemStack stack = template.clone();
-                stack.setAmount(give);
-                if (!tmp.addItem(stack).isEmpty()) {
-                    Messages.send(player, "no-space");
-                    Messages.send(player, "no-space-hint");
-                    return;
-                }
-                remaining -= give;
-            }
-        }
-        ItemStack[] result = tmp.getContents();
+        BigDecimal payMoney = plan.pay();
+        BigDecimal receiveMoney = plan.receive();
 
         // ===== ④ お金（失敗したら元に戻して中止）=====
         if (payMoney.signum() > 0 && !VaultBridge.withdraw(player, payMoney)) {
@@ -198,83 +197,31 @@ public class TradeListener implements Listener {
         }
 
         // ===== ⑤ アイテムを一括反映 =====
-        inv.setStorageContents(result);
+        player.getInventory().setStorageContents(plan.result());
 
         // ===== 記録（ログ・利用回数）=====
-        TradeLogger.log(player, shop);
-        UsageTracker.record(shop.getId(), player.getUniqueId());
+        TradeLogger.log(player, shop, times);
+        UsageTracker.record(shop.getId(), player.getUniqueId(), times);
 
         // ===== 成功メッセージ =====
         Messages.send(player, "success");
+        if (times > 1) Messages.send(player, "bulk-done", "{times}", String.valueOf(times));
         if (payMoney.signum() > 0) Messages.send(player, "pay", "{money}", MoneyUtil.format(payMoney));
         if (receiveMoney.signum() > 0) Messages.send(player, "receive", "{money}", MoneyUtil.format(receiveMoney));
         Messages.send(player, "owner", "{owner}", shop.getOwnerName());
         Messages.playSound(player, "success-sound");
-        jp.matatabi.torismpshop.util.DebugLog.send(player, "取引成立 shop=" + shopId);
+        jp.matatabi.torismpshop.util.DebugLog.send(player, "取引成立 shop=" + shopId + " x" + times);
+
+        refresh(player, shop);
     }
 
-    // ===================================================
-    // 🧰 ヘルパー
-    // ===================================================
-
-    private static ItemStack[] cloneAll(ItemStack[] src) {
-        ItemStack[] out = new ItemStack[src.length];
-        for (int i = 0; i < src.length; i++) out[i] = src[i] == null ? null : src[i].clone();
-        return out;
-    }
-
-    /**
-     * コピー上から条件を満たすアイテムを必要数だけ差し引く。
-     * 足りなければ何も変更せず「不足数」を返す。成功なら 0。
-     * エンチャントが少ない（安い）アイテムから先に使う。
-     */
-    private static int removeFromSim(ItemStack[] sim, TradeItem ti) {
-        int need = ti.getAmount();
-        List<Integer> matches = new ArrayList<>();
-        int have = 0;
-        for (int i = 0; i < sim.length; i++) {
-            ItemStack s = sim[i];
-            if (s == null || s.getType().isAir()) continue;
-            if (TradeGui.isSatisfiedBy(s, ti.getItemStack())) {
-                matches.add(i);
-                have += s.getAmount();
-            }
+    /** 取引画面を開いていれば表示だけ更新し、確認画面などから来た場合は取引画面へ戻す */
+    private void refresh(Player player, ShopData shop) {
+        if (shop.getId().equals(TradeGui.getViewingShopId(player))) {
+            TradeGui.renderButtons(player.getOpenInventory().getTopInventory(), player, shop);
+        } else {
+            reopen(player, shop.getId());
         }
-        if (have < need) return need - have;
-
-        matches.sort(Comparator.<Integer>comparingInt(i -> enchantScore(sim[i])).thenComparingInt(i -> i));
-        int remaining = need;
-        for (int idx : matches) {
-            if (remaining <= 0) break;
-            ItemStack s = sim[idx];
-            if (s.getAmount() <= remaining) {
-                remaining -= s.getAmount();
-                sim[idx] = null;
-            } else {
-                s.setAmount(s.getAmount() - remaining);
-                remaining = 0;
-            }
-        }
-        return 0;
-    }
-
-    private static int enchantScore(ItemStack item) {
-        ItemMeta meta = item.getItemMeta();
-        if (meta == null) return 0;
-        int score = 0;
-        for (int lv : meta.getEnchants().values()) score += lv;
-        if (meta instanceof EnchantmentStorageMeta store) {
-            for (int lv : store.getStoredEnchants().values()) score += lv;
-        }
-        return score;
-    }
-
-    private static String label(TradeItem ti) {
-        ItemStack st = ti.getItemStack();
-        if (st.hasItemMeta() && st.getItemMeta().hasDisplayName()) {
-            return PlainTextComponentSerializer.plainText().serialize(st.getItemMeta().displayName());
-        }
-        return st.getType().name();
     }
 
     /** 🌅 GUIを閉じたら記憶をクリア */

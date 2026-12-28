@@ -40,6 +40,69 @@ public class TradeGui {
     public static final int SLOT_BACK = 45;    // ⬅ 戻る
     public static final int SLOT_CONFIRM = 49; // ✅ 取引実行
     public static final int SLOT_CANCEL = 53;  // ❌ キャンセル
+    // まとめて取引が許可されているときのボタン（1回 / 5回 / 10回 / 自由）
+    private static final int[] BULK_SLOTS = {48, 49, 50};
+    private static final int[] BULK_TIMES = {1, 5, 10};
+    public static final int SLOT_CUSTOM = 51;
+
+    /** 1度にまとめられる回数の上限 */
+    public static int maxTimes() {
+        int max = jp.matatabi.torismpshop.ToriSmpShop.getInstance().getConfig().getInt("bulk.max-times", 100);
+        return Math.max(1, Math.min(2304, max));
+    }
+
+    /** クリックした枠が何回分のボタンか（ボタンでなければ 0） */
+    public static int timesAt(ShopData shop, int slot) {
+        if (!shop.isBulk()) return slot == SLOT_CONFIRM ? 1 : 0;
+        for (int i = 0; i < BULK_SLOTS.length; i++) {
+            if (BULK_SLOTS[i] == slot) return Math.min(BULK_TIMES[i], maxTimes());
+        }
+        return 0;
+    }
+
+    /** 取引ボタンを、今取引できるかどうかに合わせて描き直す */
+    public static void renderButtons(Inventory gui, Player player, ShopData shop) {
+        if (!shop.isBulk()) {
+            gui.setItem(SLOT_CONFIRM, tradeButton(player, shop, 1, "取引実行"));
+            return;
+        }
+        for (int i = 0; i < BULK_SLOTS.length; i++) {
+            int times = timesAt(shop, BULK_SLOTS[i]);
+            gui.setItem(BULK_SLOTS[i], tradeButton(player, shop, times, times + " 回取引"));
+        }
+        gui.setItem(SLOT_CUSTOM, Icons.of(Material.PAPER, "§e§l⌨ 回数を指定",
+                "§7最大 " + maxTimes() + " 回まで", "§e▶ クリックで入力"));
+    }
+
+    private static ItemStack tradeButton(Player player, ShopData shop, int times, String title) {
+        TradePlan plan = TradePlan.check(player, shop, times);
+        ItemStack item = new ItemStack(plan.ok() ? Material.LIME_CONCRETE : Material.GRAY_CONCRETE);
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.displayName(Component.text((plan.ok() ? "§a§l✅ " : "§7§l✖ ") + title)
+                    .decoration(TextDecoration.ITALIC, false));
+            List<Component> lore = new ArrayList<>();
+            if (plan.pay().signum() > 0) lore.add(line("§7支払い: §6" + jp.matatabi.torismpshop.data.MoneyUtil.format(plan.pay())));
+            if (plan.receive().signum() > 0) lore.add(line("§7受け取り: §6" + jp.matatabi.torismpshop.data.MoneyUtil.format(plan.receive())));
+            if (plan.ok()) {
+                lore.add(line("§a今すぐ取引できるよ"));
+                lore.add(line("§e▶ クリックで実行"));
+            } else {
+                for (String[] m : plan.problems()) {
+                    Component reason = jp.matatabi.torismpshop.data.Messages.component(
+                            m[0], Arrays.copyOfRange(m, 1, m.length));
+                    if (reason != null) lore.add(reason.decoration(TextDecoration.ITALIC, false));
+                }
+            }
+            meta.lore(lore);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
+    private static Component line(String text) {
+        return Component.text(text).decoration(TextDecoration.ITALIC, false);
+    }
 
     // 🌅 表示中の ShopData を記憶（クリック時に使う）
     private static final Map<UUID, String> viewingShopId = new java.util.concurrent.ConcurrentHashMap<>();
@@ -83,8 +146,8 @@ public class TradeGui {
         // ===== ⬅ 戻る =====
         gui.setItem(SLOT_BACK, createBackButton());
 
-        // ===== ✅ 取引実行 =====
-        gui.setItem(SLOT_CONFIRM, createConfirmButton());
+        // ===== ✅ 取引ボタン（取引できるかも表示）=====
+        renderButtons(gui, player, shop);
 
         // ===== ❌ キャンセル =====
         gui.setItem(SLOT_CANCEL, createCancelButton());
@@ -177,27 +240,6 @@ public class TradeGui {
                     .decoration(TextDecoration.ITALIC, false));
             List<Component> lore = new ArrayList<>();
             lore.add(Component.text("§7一覧に戻るよ").decoration(TextDecoration.ITALIC, false));
-            meta.lore(lore);
-            item.setItemMeta(meta);
-        }
-        return item;
-    }
-
-    /**
-     * ✅ 取引実行ボタン
-     */
-    private static ItemStack createConfirmButton() {
-        ItemStack item = new ItemStack(Material.LIME_CONCRETE);
-        ItemMeta meta = item.getItemMeta();
-        if (meta != null) {
-            meta.displayName(Component.text("§a§l✅ 取引実行")
-                    .decoration(TextDecoration.ITALIC, false));
-            List<Component> lore = new ArrayList<>();
-            lore.add(Component.text("").decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("§7支払うアイテムを持っていれば").decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("§7取引が成立するよ").decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("").decoration(TextDecoration.ITALIC, false));
-            lore.add(Component.text("§e▶ クリックで実行").decoration(TextDecoration.ITALIC, false));
             meta.lore(lore);
             item.setItemMeta(meta);
         }
