@@ -210,10 +210,10 @@ public class TradeListener implements Listener {
         player.getInventory().setStorageContents(plan.result());
 
         // ===== 記録（ログ・利用回数）=====
-        TradeLogger.log(player, shop, times, plan.discount());
+        TradeLogger.log(player, shop, times, plan.discount(), payMoney, receiveMoney);
         UsageTracker.record(shop, player.getUniqueId(), times);
 
-        jp.matatabi.torismpshop.data.CommandRewards.run(player, shop, times);
+        jp.matatabi.torismpshop.data.CommandRewards.run(player, shop, times, payMoney, receiveMoney);
 
         // ===== 成功メッセージ =====
         Messages.send(player, "success");

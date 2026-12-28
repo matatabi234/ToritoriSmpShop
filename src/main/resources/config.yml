@@ -72,3 +72,24 @@ command-reward:
     - plugman
     - plm
     - gamemode
+
+# ===== 統計（/torishop stats）=====
+# ログ閲覧（/torishop log）の保存有無と期間は trade-log の設定を使います
+stats:
+  enabled: true
+  # 何日分残すか（0 = 全部残す）
+  keep-days: 90
+
+# ===== Discord 通知 =====
+discord:
+  enabled: false
+  # Webhook の URL（他人に見せないでね。backups の zip にも config.yml が入ります）
+  webhook-url: ""
+  events:
+    lockdown: true
+    dangerous-command: true
+    large-trade: true
+    # すべての取引を通知する（多くなるので注意）
+    trade: false
+  # この金額以上の支払い・受け取りは「高額取引」
+  large-trade-threshold: 100000

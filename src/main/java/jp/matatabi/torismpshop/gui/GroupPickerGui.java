@@ -1,6 +1,7 @@
 package jp.matatabi.torismpshop.gui;
 
 import jp.matatabi.torismpshop.data.ShopData;
+import jp.matatabi.torismpshop.data.ShopStorage;
 import jp.matatabi.torismpshop.data.TradeRules;
 import jp.matatabi.torismpshop.util.LuckPermsHook;
 import net.kyori.adventure.text.Component;
@@ -30,7 +31,8 @@ final class GroupPickerGui {
         List<String> perms = new ArrayList<>();
         if (groups != null) for (String g : groups) perms.add("group." + g);
         // 手入力した権限も一覧に出して、ここから直せるようにする
-        for (String p : discount ? discounts.keySet() : List.of(rules.requiredPerm)) {
+        List<String> chosen = rules.requiredPerms();
+        for (String p : discount ? discounts.keySet() : chosen) {
             if (!p.isEmpty() && !perms.contains(p)) perms.add(p);
         }
         int last = Math.max(0, (perms.size() - 1) / PER_PAGE);
@@ -42,7 +44,7 @@ final class GroupPickerGui {
             if (slot >= 0 && slot < PER_PAGE && index < perms.size()) {
                 String perm = perms.get(index);
                 if (discount) askPercent(player, id, perm, current);
-                else ShopSettingsGui.change(player, id, PERIOD_PAGE, s -> s.getRules().requiredPerm = perm);
+                else toggle(player, id, perm, current);
             } else if (slot == 45 && current > 0) {
                 reopen(player, id, discount, current - 1);
             } else if (slot == 53 && current < last) {
@@ -62,11 +64,11 @@ final class GroupPickerGui {
         for (int i = 0; i < PER_PAGE && current * PER_PAGE + i < perms.size(); i++) {
             String perm = perms.get(current * PER_PAGE + i);
             Integer pct = discounts.get(perm);
-            boolean selected = discount ? pct != null : perm.equals(rules.requiredPerm);
+            boolean selected = discount ? pct != null : chosen.contains(perm);
             inv.setItem(i, Icons.of(selected ? Material.EMERALD : Material.PLAYER_HEAD,
                     (selected ? "§a" : "§f") + perm,
-                    discount ? "§7割引: §f" + (pct == null ? "なし" : pct + "%") : (selected ? "§a選択中" : "§7未選択"),
-                    "§e▶ クリックで" + (discount ? "割引%を設定" : "選択")));
+                    discount ? "§7割引: §f" + (pct == null ? "なし" : pct + "%") : (selected ? "§a選択中（どれか1つ持っていればOK）" : "§7未選択"),
+                    "§e▶ クリックで" + (discount ? "割引%を設定" : selected ? "解除" : "追加")));
         }
         if (current > 0) inv.setItem(45, Icons.of(Material.ARROW, "§e前のページ"));
         if (current < last) inv.setItem(53, Icons.of(Material.ARROW, "§e次のページ"));
@@ -74,6 +76,16 @@ final class GroupPickerGui {
         inv.setItem(49, Icons.of(Material.OAK_DOOR, "§e⬅ 設定へ戻る"));
         inv.setItem(51, Icons.of(Material.PAPER, "§e⌨ 手入力", "§7グループ以外の権限も指定できるよ"));
         player.openInventory(inv);
+    }
+
+    private static void toggle(Player player, String id, String perm, int page) {
+        ShopData shop = ShopSettingsGui.manageable(player, id);
+        if (shop == null) return;
+        List<String> list = shop.getRules().requiredPerms();
+        if (!list.remove(perm)) list.add(perm);
+        shop.getRules().requiredPerm = String.join(",", list);
+        ShopStorage.save(shop);
+        open(player, shop, false, page);
     }
 
     private static void reopen(Player player, String id, boolean discount, int page) {
@@ -101,7 +113,7 @@ final class GroupPickerGui {
     }
 
     private static void typePerm(Player player, String id) {
-        ShopSettingsGui.ask(player, id, PERIOD_PAGE, "§e必要な権限を入力してね（例: group.vip / 「-」でなし）", input -> {
+        ShopSettingsGui.ask(player, id, PERIOD_PAGE, "§e必要な権限を入力してね（例: group.vip,group.mvp / 「-」でなし）", input -> {
             if (input.contains(" ")) throw new IllegalArgumentException("権限に空白は使えないよ");
             return s -> s.getRules().requiredPerm = input.equals("-") ? "" : input;
         });
