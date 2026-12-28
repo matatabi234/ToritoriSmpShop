@@ -24,6 +24,7 @@ public final class UsageResetGui {
 
     public static void open(Player player, ShopData shop, int requestedPage) {
         String id = shop.getId();
+        UsageTracker.roll(shop);
         Map<UUID, Long> counts = UsageTracker.counts(id);
         List<UUID> users = new ArrayList<>(counts.keySet());
         int pages = Math.max(1, (users.size() + PER_PAGE - 1) / PER_PAGE);

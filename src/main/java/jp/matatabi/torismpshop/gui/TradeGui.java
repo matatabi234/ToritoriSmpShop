@@ -84,6 +84,15 @@ public class TradeGui {
             List<Component> lore = new ArrayList<>();
             if (plan.pay().signum() > 0) lore.add(line("§7支払い: §6" + jp.matatabi.torismpshop.data.MoneyUtil.format(plan.pay())));
             if (plan.receive().signum() > 0) lore.add(line("§7受け取り: §6" + jp.matatabi.torismpshop.data.MoneyUtil.format(plan.receive())));
+            if (plan.discount() > 0) lore.add(line("§d割引 " + plan.discount() + "% 適用中"));
+            if (shop.getRules().stockOn) {
+                long left = Math.max(0, shop.getRules().stock
+                        - jp.matatabi.torismpshop.data.UsageTracker.total(shop.getId()));
+                lore.add(line("§7在庫の残り: §f" + left + " 回分"));
+            }
+            if (shop.getRules().endAt > 0) {
+                lore.add(line("§7終了: §f" + jp.matatabi.torismpshop.data.TradeRules.format(shop.getRules().endAt)));
+            }
             if (plan.ok()) {
                 lore.add(line("§a今すぐ取引できるよ"));
                 lore.add(line("§e▶ クリックで実行"));
@@ -122,6 +131,19 @@ public class TradeGui {
         if (!shop.isEnabled() && !shop.canManage(player)) {
             jp.matatabi.torismpshop.data.Messages.send(player, "disabled");
             return;
+        }
+        // 期間外は、設定で許可されていなければ内容を見せない
+        int period = shop.getRules().period(System.currentTimeMillis());
+        if (!shop.canManage(player)) {
+            if (period < 0 && !shop.getRules().showBefore) {
+                jp.matatabi.torismpshop.data.Messages.send(player, "not-started", "{time}",
+                        jp.matatabi.torismpshop.data.TradeRules.format(shop.getRules().startAt));
+                return;
+            }
+            if (period > 0 && !shop.getRules().showAfter) {
+                jp.matatabi.torismpshop.data.Messages.send(player, "ended");
+                return;
+            }
         }
         jp.matatabi.torismpshop.util.DebugLog.send(player, "取引画面を開く shop=" + shop.getId());
         String title = TITLE_PREFIX + shop.getOwnerName();

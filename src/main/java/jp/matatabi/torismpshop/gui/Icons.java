@@ -46,6 +46,11 @@ final class Icons {
         lore.add("§a受取:");
         for (TradeItem t : shop.getReceiveItems()) lore.add("§f  ・" + label(t));
         if (!shop.getCategory().isEmpty()) lore.add("§7カテゴリ: §f" + shop.getCategory());
+        var rules = shop.getRules();
+        if (rules.stockOn) lore.add("§7在庫: §f" + rules.stock + " 回分");
+        if (rules.startAt > 0) lore.add("§7開始: §f" + jp.matatabi.torismpshop.data.TradeRules.format(rules.startAt));
+        if (rules.endAt > 0) lore.add("§7終了: §f" + jp.matatabi.torismpshop.data.TradeRules.format(rules.endAt));
+        if (!rules.requiredPerm.isEmpty()) lore.add("§7必要な権限: §f" + rules.requiredPerm);
         lore.add("§7出品者: §f" + shop.getOwnerName());
         lore.add("");
         for (String f : footer) lore.add(f);

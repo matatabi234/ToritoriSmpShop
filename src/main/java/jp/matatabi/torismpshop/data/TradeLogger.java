@@ -55,12 +55,13 @@ public final class TradeLogger {
         maxBytes = Math.max(0, plugin.getConfig().getLong("trade-log.max-size-mb", 10)) * 1024 * 1024;
     }
 
-    public static void log(Player player, ShopData shop, int times) {
+    public static void log(Player player, ShopData shop, int times, int discount) {
         if (!enabled || dir == null) return;
         String line = FMT.format(LocalDateTime.now())
                 + " | " + player.getName() + " (" + player.getUniqueId() + ")"
                 + " | shop=" + shop.getId() + " owner=" + shop.getOwnerName()
                 + (times > 1 ? " times=" + times : "")
+                + (discount > 0 ? " discount=" + discount + "%" : "")
                 + " | pay: " + describe(shop.getPayItems())
                 + " | receive: " + describe(shop.getReceiveItems());
         AsyncWriter.submit(() -> append(line));
