@@ -304,15 +304,21 @@ public final class ShopSettingsGui {
             String command = commands.get(i);
             boolean danger = CommandRewards.isDangerous(command);
             inv.setItem(COMMAND_SLOTS[i], Icons.of(danger ? Material.TNT : Material.COMMAND_BLOCK,
-                    (danger ? "§c⚠ " : "§f") + "コマンド " + (i + 1), "§7/" + command, "§c▶ クリックで削除"));
+                    (danger ? "§c⚠ " : "§f") + "コマンド " + (i + 1), "§7/" + command,
+                    "§8実行例: /" + CommandRewards.fill(command, player, shop, 1), "§c▶ クリックで削除"));
         }
         inv.setItem(13, Icons.of(Material.LIME_CONCRETE, "§a➕ コマンドを追加",
-                "§7取引成立時にコンソールから実行するよ", "§7{player} {uuid} {times} が使えるよ"));
+                "§7取引成立時にコンソールから実行するよ", "§7使える文字は「使い方」を見てね"));
+        inv.setItem(15, Icons.of(Material.BOOK, "§e❓ 使い方", "§7{player} などの説明と例"));
     }
 
     private static void clickCommands(Player player, String id, int slot) {
         ShopData shop = manageable(player, id);
         if (shop == null || !CommandRewards.canEdit(player)) return;
+        if (slot == 15) {
+            CommandHelpGui.open(player, shop);
+            return;
+        }
         if (slot == 13) {
             if (shop.getRules().commands.size() >= COMMAND_SLOTS.length) {
                 player.sendMessage("§cコマンドは " + COMMAND_SLOTS.length + " 個までだよ");

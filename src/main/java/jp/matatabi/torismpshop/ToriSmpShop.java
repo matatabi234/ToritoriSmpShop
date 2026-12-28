@@ -29,6 +29,8 @@ public final class ToriSmpShop extends JavaPlugin {
         reloadConfig();
         Messages.load(this);
         TradeLogger.init(this);
+        History.init(this);
+        Discord.init(this);
         Lockdown.init(this);
         ShopStorage.loadAll();
         BackupManager.init(this);
@@ -93,6 +95,7 @@ public final class ToriSmpShop extends JavaPlugin {
         // 溜まっている shops.yml の書き込みを終わらせる
         Bukkit.getAsyncScheduler().cancelTasks(this);
         ShopStorage.shutdown();
+        History.close();
         AsyncWriter.shutdown();
         // 再読み込み時に二重登録にならないよう解除
         ConfigurationSerialization.unregisterClass(TradeItem.class);

@@ -55,7 +55,12 @@ public final class TradeLogger {
         maxBytes = Math.max(0, plugin.getConfig().getLong("trade-log.max-size-mb", 10)) * 1024 * 1024;
     }
 
-    public static void log(Player player, ShopData shop, int times, int discount) {
+    public static void log(Player player, ShopData shop, int times, int discount,
+                           java.math.BigDecimal paid, java.math.BigDecimal received) {
+        History.record(player.getUniqueId().toString(), player.getName(), shop.getId(), shop.label(), times,
+                describe(shop.getPayItems()), describe(shop.getReceiveItems()),
+                paid.doubleValue(), received.doubleValue());
+        notifyDiscord(player, shop, times, paid, received);
         if (!enabled || dir == null) return;
         String line = FMT.format(LocalDateTime.now())
                 + " | " + player.getName() + " (" + player.getUniqueId() + ")"
@@ -66,6 +71,19 @@ public final class TradeLogger {
                 + " | pay: " + describe(shop.getPayItems())
                 + " | receive: " + describe(shop.getReceiveItems());
         AsyncWriter.submit(() -> append(line));
+    }
+
+    private static void notifyDiscord(Player player, ShopData shop, int times,
+                                      java.math.BigDecimal paid, java.math.BigDecimal received) {
+        if (!Discord.ready()) return;
+        var config = jp.matatabi.torismpshop.ToriSmpShop.getInstance().getConfig();
+        double threshold = config.getDouble("discord.large-trade-threshold", 100000);
+        boolean large = threshold > 0 && Math.max(paid.doubleValue(), received.doubleValue()) >= threshold;
+        String text = player.getName() + " が「" + shop.label() + "」を " + times + " 回取引"
+                + (paid.signum() > 0 ? " / 支払い " + paid.toPlainString() : "")
+                + (received.signum() > 0 ? " / 受け取り " + received.toPlainString() : "");
+        if (config.getBoolean("discord.events.trade", false)) Discord.queue("🛒 " + text);
+        else if (large) Discord.send("large-trade", "💰 高額取引: " + text);
     }
 
     private static void append(String line) {

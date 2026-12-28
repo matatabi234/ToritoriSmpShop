@@ -160,7 +160,15 @@ public final class TradeRules {
     }
 
     public boolean allowed(Player p) {
-        return requiredPerm.isEmpty() || granted(p, requiredPerm);
+        List<String> perms = requiredPerms();
+        return perms.isEmpty() || perms.stream().anyMatch(x -> granted(p, x));   // どれか1つあればOK
+    }
+
+    /** 利用できる権限の一覧（カンマ区切りで保存） */
+    public List<String> requiredPerms() {
+        List<String> out = new ArrayList<>();
+        for (String part : requiredPerm.split(",")) if (!part.isBlank()) out.add(part.trim());
+        return out;
     }
 
     /** このプレイヤーの割引率（一番大きいもの） */

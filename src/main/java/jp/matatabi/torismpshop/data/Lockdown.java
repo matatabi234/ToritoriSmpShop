@@ -36,5 +36,6 @@ public final class Lockdown {
         cfg.set("lockdown.active", active);
         cfg.set("lockdown.reason", reason);
         AsyncWriter.writeAtomic(file, cfg.saveToString());
+        Discord.send("lockdown", on ? "🚨 緊急停止ON: " + reason() : "✅ 緊急停止を解除");
     }
 }

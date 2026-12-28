@@ -18,6 +18,8 @@ import jp.matatabi.torismpshop.gui.ShopSettingsGui;
 import jp.matatabi.torismpshop.gui.EntryListener;
 import jp.matatabi.torismpshop.gui.MainMenuGui;
 import jp.matatabi.torismpshop.gui.TradeGui;
+import jp.matatabi.torismpshop.gui.LogViewerGui;
+import jp.matatabi.torismpshop.gui.StatsGui;
 import jp.matatabi.torismpshop.gui.TrashGui;
 import jp.matatabi.torismpshop.util.DebugLog;
 import org.bukkit.Bukkit;
@@ -50,7 +52,7 @@ public class ShopCommands implements TabExecutor {
     private static final String P_OPEN = "torismpshop.torishop.admin.open";
 
     private static final List<String> SUBS = List.of("help", "gui", "bind", "unbind", "reload", "settings", "offline",
-            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu", "showdebugs", "trash", "backup", "lockdown");
+            "enable", "disable", "limit", "resetusage", "bindnpc", "unbindnpc", "bindblock", "unbindblock", "showbinds", "menu", "showdebugs", "trash", "backup", "lockdown", "log", "stats", "discordtest");
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
@@ -111,6 +113,25 @@ public class ShopCommands implements TabExecutor {
                 s.sendMessage("§a💾 バックアップを開始したよ（plugins/ToriSmpShop/backups）");
             }
             case "lockdown" -> lockdown(s, a);
+            case "log" -> {
+                if (!perm(s, "torismpshop.torishop.admin.log")) return;
+                Player p = player(s);
+                if (p != null) LogViewerGui.open(p, a.length > 1 ? a[1] : null);
+            }
+            case "stats" -> {
+                if (!perm(s, "torismpshop.torishop.admin.stats")) return;
+                Player p = player(s);
+                if (p != null) StatsGui.open(p);
+            }
+            case "discordtest" -> {
+                if (!perm(s, P_RELOAD)) return;
+                if (!jp.matatabi.torismpshop.data.Discord.ready()) {
+                    s.sendMessage("§cconfig.yml の discord.enabled と webhook-url を確認してね");
+                    return;
+                }
+                jp.matatabi.torismpshop.data.Discord.queue("✅ ToriSmpShop のテスト通知");
+                s.sendMessage("§a5秒以内に送るよ。届かないときはコンソールを確認してね");
+            }
             case "showdebugs" -> {
                 if (!perm(s, P_DEBUG)) return;
                 Player p = player(s);
@@ -462,6 +483,9 @@ public class ShopCommands implements TabExecutor {
         String sub = a[0].toLowerCase(Locale.ROOT);
         String cur = a[a.length - 1];
         switch (sub) {
+            case "log" -> {
+                if (a.length == 2) return filter(onlineNames(), cur);
+            }
             case "help" -> {
                 if (a.length == 2) {
                     List<String> pages = new ArrayList<>();

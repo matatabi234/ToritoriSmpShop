@@ -45,6 +45,8 @@ permissions:
     description: 管理者向け操作・設定の全権限
     default: op
     children:
+      torismpshop.torishop.admin.log: true
+      torismpshop.torishop.admin.stats: true
       torismpshop.torishop.admin.bind: true
       torismpshop.torishop.admin.unbind: true
       torismpshop.torishop.admin.gui: true
@@ -89,6 +91,12 @@ permissions:
     default: op
   torismpshop.torishop.admin.debug:
     description: デバッグ表示（/torishop showdebugs）
+    default: op
+  torismpshop.torishop.admin.log:
+    description: 取引ログを見る
+    default: op
+  torismpshop.torishop.admin.stats:
+    description: 統計を見る
     default: op
   torismpshop.torishop.admin.command:
     description: 取引のコマンド特典を設定する（OPに加えて、この権限の個別付与が必要）

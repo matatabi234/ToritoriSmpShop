@@ -20,6 +20,9 @@ final class HelpPages {
                     new Line("/torishop trash", "削除した取引を復元", null),
                     new Line("/torishop backup", "今すぐバックアップ", null),
                     new Line("/torishop lockdown <on|off> [理由]", "緊急停止（専用権限）", null),
+                    new Line("/torishop log [プレイヤー]", "取引ログを見る", null),
+                    new Line("/torishop stats", "統計を見る", null),
+                    new Line("/torishop discordtest", "Discord通知のテスト", null),
                     new Line("/torishop showdebugs", "デバッグ表示 ON/OFF（自分だけ）", null),
             }),
             new Page("紐づけ・取引の入口", new Line[]{
